@@ -1,0 +1,459 @@
+"use client";
+
+import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type InputHTMLAttributes } from "react";
+import { downloads, roleProfiles, stories, type RoleId } from "./data";
+import { classifyInternshipFiles, type ImportedInternship } from "./file-import";
+
+type View = "workbench" | "knowledge" | "files";
+
+function normalize(value: string) {
+  return value.toLowerCase().replace(/\s+/g, "");
+}
+
+function analyzeJD(jd: string, role: RoleId) {
+  const profile = roleProfiles[role];
+  const text = normalize(jd);
+  let detected = profile.capabilities.filter((capability) =>
+    capability.terms.some((term) => text.includes(normalize(term))),
+  );
+
+  if (detected.length < 3) detected = profile.capabilities.slice(0, 5);
+
+  const score = Math.round(
+    (detected.reduce((sum, capability) => sum + capability.coverage, 0) /
+      detected.length) *
+      100,
+  );
+  const matches = detected.filter((item) => item.coverage >= 0.75);
+  const partial = detected.filter((item) => item.coverage < 0.75);
+  const matchedTerms = profile.capabilities
+    .filter((capability) =>
+      capability.terms.some((term) => text.includes(normalize(term))),
+    )
+    .map((capability) => capability.label);
+
+  return { score, matches, partial, matchedTerms };
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  }
+
+  return (
+    <button className="text-button" onClick={copy} type="button">
+      {copied ? "已复制" : "复制文本"}
+    </button>
+  );
+}
+
+export function ResumeWorkbench() {
+  const [view, setView] = useState<View>("workbench");
+  const [role, setRole] = useState<RoleId>("pm");
+  const [jd, setJd] = useState("");
+  const [analyzed, setAnalyzed] = useState(false);
+  const [useStrongClaims, setUseStrongClaims] = useState(true);
+  const [query, setQuery] = useState("");
+  const [importedInternships, setImportedInternships] = useState<ImportedInternship[]>([]);
+  const [isParsing, setIsParsing] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [dragActive, setDragActive] = useState(false);
+  const folderInputRef = useRef<HTMLInputElement>(null);
+  const documentInputRef = useRef<HTMLInputElement>(null);
+
+  const analysis = useMemo(() => analyzeJD(jd, role), [jd, role]);
+  const selectedStories = useMemo(() => {
+    const text = normalize(jd);
+    return stories
+      .filter((story) => story.roles.includes(role))
+      .map((story) => ({
+        story,
+        relevance: story.tags.reduce(
+          (score, tag) => score + (text.includes(normalize(tag)) ? 2 : 0),
+          role === story.roles[0] ? 2 : 1,
+        ),
+      }))
+      .sort((a, b) => b.relevance - a.relevance)
+      .slice(0, 4)
+      .map(({ story }) => story);
+  }, [jd, role]);
+
+  const generatedDraft = selectedStories
+    .map(
+      (story) =>
+        `【${story.title}】${story.situation}${story.action}${useStrongClaims ? story.result : story.safeResult}`,
+    )
+    .join("\n\n");
+
+  const filteredStories = stories.filter((story) => {
+    const haystack = normalize(
+      [story.company, story.title, story.tags.join(" "), story.action, story.result].join(" "),
+    );
+    return haystack.includes(normalize(query));
+  });
+
+  function loadSample(nextRole: RoleId) {
+    setRole(nextRole);
+    setJd(roleProfiles[nextRole].sample);
+    setAnalyzed(false);
+  }
+
+  async function processFiles(fileList: FileList | File[]) {
+    const files = Array.from(fileList).filter((file) => file.size <= 30 * 1024 * 1024).slice(0, 500);
+    if (!files.length) {
+      setImportError("没有发现可处理的文件，单个文件需小于 30 MB。");
+      return;
+    }
+
+    setImportError("");
+    setIsParsing(true);
+    try {
+      const groups = await classifyInternshipFiles(files);
+      setImportedInternships(groups);
+    } catch {
+      setImportError("解析过程中出现问题，请改用 DOCX、PDF、Markdown 或 TXT 总结文档重试。");
+    } finally {
+      setIsParsing(false);
+    }
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    if (event.target.files) void processFiles(event.target.files);
+    event.target.value = "";
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setDragActive(false);
+    if (event.dataTransfer.files.length) void processFiles(event.dataTransfer.files);
+  }
+
+  function updateImported(id: string, field: "company" | "role" | "period", value: string) {
+    setImportedInternships((items) => items.map((item) => (item.id === id ? { ...item, [field]: value } : item)));
+  }
+
+  function toggleImported(id: string) {
+    setImportedInternships((items) => items.map((item) => (item.id === id ? { ...item, included: !item.included } : item)));
+  }
+
+  function downloadImportResult() {
+    const selected = importedInternships.filter((item) => item.included);
+    const blob = new Blob([JSON.stringify({ generatedAt: new Date().toISOString(), internships: selected }, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "internship-knowledge-import.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const folderInputProps = {
+    webkitdirectory: "",
+    directory: "",
+  } as InputHTMLAttributes<HTMLInputElement>;
+
+  return (
+    <main className="app-shell">
+      <aside className="sidebar">
+        <div className="brand-block">
+          <div className="brand-mark">LK</div>
+          <div>
+            <p className="brand-name">Resume OS</p>
+            <p className="brand-subtitle">鲁琨 · 个人工作台</p>
+          </div>
+        </div>
+
+        <div className="sidebar-flow">
+          <span>PERSONAL PIPELINE</span>
+          <p>材料归档</p><i>↓</i>
+          <p>经历知识库</p><i>↓</i>
+          <p>JD 定制简历</p>
+        </div>
+
+        <div className="sidebar-note">
+          <span className="status-dot" />
+          <div>
+            <strong>本地隐私模式</strong>
+            <p>上传材料与 JD 仅在浏览器本地处理。</p>
+          </div>
+        </div>
+      </aside>
+
+      <section className="content">
+        <header className="topbar">
+          <div className="topbar-title">
+            <p className="eyebrow">EXPERIENCE → EVIDENCE → RESUME</p>
+            <h1>{view === "workbench" ? "让每一段经历，为目标岗位说话。" : view === "knowledge" ? "把实习材料，自动整理成经历。" : "报告与可投递文件"}</h1>
+          </div>
+          <div className="topbar-actions">
+            <nav className="workspace-tabs" aria-label="功能区">
+              <button className={view === "workbench" ? "active" : ""} onClick={() => setView("workbench")}>
+                <span>01</span><strong>JD 定制</strong>
+              </button>
+              <button className={view === "knowledge" ? "active" : ""} onClick={() => setView("knowledge")}>
+                <span>02</span><strong>实习归档</strong>
+              </button>
+              <button className={view === "files" ? "active" : ""} onClick={() => setView("files")}>
+                <span>03</span><strong>文件中心</strong>
+              </button>
+            </nav>
+            <div className="date-badge">知识库 · 2026.08</div>
+          </div>
+        </header>
+
+        {view === "workbench" && (
+          <>
+            <section className="intro-grid">
+              <div className="intro-copy">
+                <p>
+                  粘贴岗位 JD，系统会从三段实习和项目成果中选择最相关的 STAR 故事，给出能力覆盖、缺口与简历草稿。第一版采用透明的本地规则匹配，方便个人持续维护。
+                </p>
+              </div>
+              <div className="stat-strip">
+                <div><strong>03</strong><span>实习报告</span></div>
+                <div><strong>14</strong><span>证据条目</span></div>
+                <div><strong>02</strong><span>岗位画像</span></div>
+              </div>
+            </section>
+
+            <section className="workspace-grid">
+              <div className="panel input-panel">
+                <div className="panel-heading">
+                  <div><span className="step">STEP 01</span><h2>输入目标岗位</h2></div>
+                  <div className="sample-actions">
+                    <button onClick={() => loadSample("pm")}>载入 PM 示例</button>
+                    <button onClick={() => loadSample("data")}>载入数据示例</button>
+                  </div>
+                </div>
+
+                  <p className="field-label">岗位方向</p>
+                <div className="role-switch">
+                  {(["pm", "data"] as RoleId[]).map((item) => (
+                    <button key={item} className={role === item ? "selected" : ""} onClick={() => { setRole(item); setAnalyzed(false); }}>
+                      <strong>{roleProfiles[item].name}</strong>
+                      <span>{roleProfiles[item].short}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <label className="field-label" htmlFor="jd-input">JD 正文</label>
+                <textarea
+                  id="jd-input"
+                  value={jd}
+                  onChange={(event) => { setJd(event.target.value); setAnalyzed(false); }}
+                  placeholder="粘贴岗位职责、任职要求和加分项……"
+                />
+
+                <label className="claim-toggle">
+                  <input type="checkbox" checked={useStrongClaims} onChange={(event) => setUseStrongClaims(event.target.checked)} />
+                  <span><strong>保留强结果叙事</strong>使用良率、提升比例、节省金额等成果，正式投递前进入人工终检。</span>
+                </label>
+
+                <button className="primary-button" disabled={!jd.trim()} onClick={() => setAnalyzed(true)}>
+                  生成匹配结果 <span>→</span>
+                </button>
+              </div>
+
+              <div className="panel result-panel">
+                <div className="panel-heading">
+                  <div><span className="step">STEP 02</span><h2>匹配与选材</h2></div>
+                  {analyzed && <CopyButton text={generatedDraft} />}
+                </div>
+
+                {!analyzed ? (
+                  <div className="empty-state">
+                    <div className="empty-orbit"><span>JD</span></div>
+                    <h3>等待岗位信息</h3>
+                    <p>可以直接粘贴真实 JD，也可以先载入示例体验。</p>
+                  </div>
+                ) : (
+                  <div className="analysis-content">
+                    <div className="score-row">
+                      <div className="score-ring" style={{ "--score": `${analysis.score * 3.6}deg` } as React.CSSProperties}>
+                        <div><strong>{analysis.score}</strong><span>/ 100</span></div>
+                      </div>
+                      <div>
+                        <p className="score-label">当前证据匹配度</p>
+                        <h3>{roleProfiles[role].description}</h3>
+                        <p className="score-note">评分来自 JD 关键词与现有证据覆盖，不因文字润色虚增。</p>
+                      </div>
+                    </div>
+
+                    <div className="coverage-grid">
+                      <div>
+                        <h4>直接 / 高度命中</h4>
+                        <div className="tag-list success">
+                          {analysis.matches.map((item) => <span key={item.label}>{item.label}</span>)}
+                        </div>
+                      </div>
+                      <div>
+                        <h4>部分命中 / 建议补强</h4>
+                        <div className="tag-list warning">
+                          {analysis.partial.length ? analysis.partial.map((item) => <span key={item.label}>{item.label}</span>) : <span>暂无明显硬缺口</span>}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="draft-block">
+                      <div className="draft-title"><h4>推荐 STAR 经历</h4><span>{selectedStories.length} 条</span></div>
+                      {selectedStories.map((story) => (
+                        <article className="draft-story" key={story.id}>
+                          <div className="story-meta"><span>{story.company}</span><em>{story.status}</em></div>
+                          <h3>{story.title}</h3>
+                          <p><b>情境与任务：</b>{story.situation}</p>
+                          <p><b>关键动作：</b>{story.action}</p>
+                          <p className="result-line"><b>成果：</b>{useStrongClaims ? story.result : story.safeResult}</p>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          </>
+        )}
+
+        {view === "knowledge" && (
+          <section className="knowledge-section">
+            <div className="archive-layout">
+              <div className="archive-copy">
+                <span className="step">LOCAL MATERIAL INTAKE</span>
+                <h2>上传材料，自动拆分实习经历</h2>
+                <p>系统会读取文件夹层级、公司名称、岗位、时间、行动句和量化结果，将混合材料归并为独立实习段落。所有解析均在当前浏览器完成。</p>
+                <div className="format-list">
+                  <span>DOCX</span><span>PDF</span><span>MD</span><span>TXT</span><span>CSV</span><span>JSON</span><span>YAML</span><span>TEX</span>
+                </div>
+              </div>
+              <div
+                className={dragActive ? "upload-zone dragging" : "upload-zone"}
+                onDragEnter={(event) => { event.preventDefault(); setDragActive(true); }}
+                onDragOver={(event) => event.preventDefault()}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={handleDrop}
+              >
+                <input
+                  ref={folderInputRef}
+                  className="visually-hidden"
+                  type="file"
+                  multiple
+                  onChange={handleFileChange}
+                  {...folderInputProps}
+                />
+                <input
+                  ref={documentInputRef}
+                  className="visually-hidden"
+                  type="file"
+                  multiple
+                  accept=".docx,.pdf,.md,.txt,.csv,.json,.yaml,.yml,.tex,.sql"
+                  onChange={handleFileChange}
+                />
+                <div className="upload-symbol"><span>+</span></div>
+                <h3>{isParsing ? "正在读取与归类……" : "拖拽实习文件夹或总结文档"}</h3>
+                <p>单次最多 500 个文件，单文件不超过 30 MB</p>
+                <div className="upload-actions">
+                  <button type="button" onClick={() => folderInputRef.current?.click()} disabled={isParsing}>选择文件夹</button>
+                  <button type="button" className="secondary" onClick={() => documentInputRef.current?.click()} disabled={isParsing}>上传总结文档</button>
+                </div>
+                <small>无法读取的二进制文件仍会依据文件夹和文件名归类，并标记为待确认。</small>
+              </div>
+            </div>
+
+            {importError && <div className="import-error">{importError}</div>}
+
+            {importedInternships.length > 0 && (
+              <div className="import-results">
+                <div className="result-summary">
+                  <div>
+                    <span className="step">AUTO CLASSIFICATION RESULT</span>
+                    <h2>识别出 {importedInternships.length} 段实习经历</h2>
+                    <p>请检查公司、岗位和时间；勾选的经历可导出为知识库 JSON，继续用于 JD 定制。</p>
+                  </div>
+                  <button className="export-button" type="button" onClick={downloadImportResult}>导出整理结果 ↓</button>
+                </div>
+                <div className="import-card-grid">
+                  {importedInternships.map((item, index) => (
+                    <article className={item.included ? "import-card" : "import-card excluded"} key={item.id}>
+                      <div className="import-card-top">
+                        <span>{String(index + 1).padStart(2, "0")}</span>
+                        <label>
+                          <input type="checkbox" checked={item.included} onChange={() => toggleImported(item.id)} />
+                          归入知识库
+                        </label>
+                      </div>
+                      <div className="editable-fields">
+                        <label>公司 / 组织<input value={item.company} onChange={(event) => updateImported(item.id, "company", event.target.value)} /></label>
+                        <label>岗位<input value={item.role} onChange={(event) => updateImported(item.id, "role", event.target.value)} /></label>
+                        <label>时间<input value={item.period} onChange={(event) => updateImported(item.id, "period", event.target.value)} /></label>
+                      </div>
+                      <div className="confidence-line"><span className={`confidence confidence-${item.confidence}`}>识别置信度 · {item.confidence}</span><em>{item.files.length} 个文件</em></div>
+                      <div className="extracted-bullets">
+                        <h4>提取的职责与成果</h4>
+                        <ul>{item.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>
+                      </div>
+                      <details>
+                        <summary>查看来源文件</summary>
+                        <ul>{item.files.slice(0, 18).map((file) => <li key={file}>{file}</li>)}</ul>
+                      </details>
+                      <div className="tag-list neutral">{item.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="knowledge-toolbar">
+              <div><span className="step">CURRENT EVIDENCE LIBRARY</span><p>现有知识库：每条经历都保留场景、行动、结果与核验状态。</p></div>
+              <input aria-label="搜索经历" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索 SQL、供应链、A/B 实验……" />
+            </div>
+            <div className="knowledge-grid">
+              {filteredStories.map((story, index) => (
+                <article className="knowledge-card" key={story.id}>
+                  <div className="card-number">{String(index + 1).padStart(2, "0")}</div>
+                  <div className="story-meta"><span>{story.company}</span><em className={story.status === "已核验" ? "verified" : ""}>{story.status}</em></div>
+                  <h2>{story.title}</h2>
+                  <p className="card-role">{story.role} · {story.period}</p>
+                  <div className="star-lines">
+                    <p><b>S/T</b>{story.situation}</p>
+                    <p><b>A</b>{story.action}</p>
+                    <p><b>R</b>{story.result}</p>
+                  </div>
+                  <div className="tag-list neutral">{story.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {view === "files" && (
+          <section className="files-section">
+            <div className="files-intro">
+              <span className="step">DELIVERABLES</span>
+              <h2>从完整报告到可投递简历</h2>
+              <p>下载包均来自当前本地经历知识库。Overleaf ZIP 包含主 LaTeX 文件与照片；Markdown 报告适合继续编辑与复盘。</p>
+            </div>
+            <div className="file-list">
+              {downloads.map((file, index) => (
+                <a href={file.href} download className="file-row" key={file.href}>
+                  <span className="file-index">{String(index + 1).padStart(2, "0")}</span>
+                  <div><strong>{file.title}</strong><p>{file.detail}</p></div>
+                  <em>{file.kind}</em>
+                  <span className="download-arrow">↓</span>
+                </a>
+              ))}
+            </div>
+            <div className="privacy-callout">
+              <strong>隐私提示</strong>
+              <p>网站不包含原始实习文件、客户名称、供应商价格或内部人员信息。若未来公开部署，建议继续保持“只发布汇总证据”的原则。</p>
+            </div>
+          </section>
+        )}
+      </section>
+    </main>
+  );
+}
