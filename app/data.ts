@@ -141,11 +141,11 @@ export const roleProfiles = {
 } as const;
 
 export const downloads = [
-  { title: "PM / PMO 简历", detail: "Overleaf ZIP · 展开式 STAR", href: "/downloads/resume-pm-overleaf.zip", kind: "简历" },
-  { title: "数据 / 业务运营简历", detail: "Overleaf ZIP · 展开式 STAR", href: "/downloads/resume-data-ops-overleaf.zip", kind: "简历" },
-  { title: "AUMOVIO 经历知识条目", detail: "结构化证据与岗位标签", href: "/downloads/aumovio-entries.yaml", kind: "知识库" },
-  { title: "适趣 AI 经历知识条目", detail: "结构化证据与岗位标签", href: "/downloads/shiqu-ai-entries.yaml", kind: "知识库" },
-  { title: "一知智能实习报告", detail: "13 章节完整复盘", href: "/downloads/yizhi-report.md", kind: "报告" },
-  { title: "PM 综合 JD", detail: "2026 中厂岗位画像", href: "/downloads/jd-pm-2026.md", kind: "JD" },
-  { title: "数据运营综合 JD", detail: "2026 中厂岗位画像", href: "/downloads/jd-data-ops-2026.md", kind: "JD" },
+  { title: "PM / PMO 简历", detail: "Overleaf ZIP · 展开式 STAR", href: `${import.meta.env.BASE_URL}downloads/resume-pm-overleaf.zip`, kind: "简历" },
+  { title: "数据 / 业务运营简历", detail: "Overleaf ZIP · 展开式 STAR", href: `${import.meta.env.BASE_URL}downloads/resume-data-ops-overleaf.zip`, kind: "简历" },
+  { title: "AUMOVIO 经历知识条目", detail: "结构化证据与岗位标签", href: `${import.meta.env.BASE_URL}downloads/aumovio-entries.yaml`, kind: "知识库" },
+  { title: "适趣 AI 经历知识条目", detail: "结构化证据与岗位标签", href: `${import.meta.env.BASE_URL}downloads/shiqu-ai-entries.yaml`, kind: "知识库" },
+  { title: "一知智能实习报告", detail: "13 章节完整复盘", href: `${import.meta.env.BASE_URL}downloads/yizhi-report.md`, kind: "报告" },
+  { title: "PM 综合 JD", detail: "2026 中厂岗位画像", href: `${import.meta.env.BASE_URL}downloads/jd-pm-2026.md`, kind: "JD" },
+  { title: "数据运营综合 JD", detail: "2026 中厂岗位画像", href: `${import.meta.env.BASE_URL}downloads/jd-data-ops-2026.md`, kind: "JD" },
 ] as const;

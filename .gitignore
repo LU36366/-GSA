@@ -37,6 +37,7 @@ dev.stderr.log
 .vercel
 
 /dist/
+/pages-dist/
 /.wrangler/
 /outputs/
 /work/
