@@ -3,6 +3,13 @@
 import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type InputHTMLAttributes } from "react";
 import { downloads, roleProfiles, stories, type RoleId } from "./data";
 import { classifyInternshipFiles, type ImportedInternship } from "./file-import";
+import {
+  analyzeJDBatch,
+  formatBatchAnalysis,
+  parseJDBatchInput,
+  parseJDFile,
+  type JDEntry,
+} from "./jd-analysis";
 
 type View = "workbench" | "knowledge" | "files";
 
@@ -55,6 +62,11 @@ export function ResumeWorkbench() {
   const [view, setView] = useState<View>("workbench");
   const [role, setRole] = useState<RoleId>("pm");
   const [jd, setJd] = useState("");
+  const [jdMode, setJDMode] = useState<"single" | "batch">("single");
+  const [batchText, setBatchText] = useState("");
+  const [jdEntries, setJDEntries] = useState<JDEntry[]>([]);
+  const [jdImportError, setJDImportError] = useState("");
+  const [isReadingJDs, setIsReadingJDs] = useState(false);
   const [analyzed, setAnalyzed] = useState(false);
   const [useStrongClaims, setUseStrongClaims] = useState(true);
   const [query, setQuery] = useState("");
@@ -64,10 +76,13 @@ export function ResumeWorkbench() {
   const [dragActive, setDragActive] = useState(false);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
+  const jdFileInputRef = useRef<HTMLInputElement>(null);
 
   const analysis = useMemo(() => analyzeJD(jd, role), [jd, role]);
+  const batchAnalysis = useMemo(() => analyzeJDBatch(jdEntries, role), [jdEntries, role]);
+  const activeJDText = jdMode === "batch" ? jdEntries.map((entry) => entry.text).join("\n") : jd;
   const selectedStories = useMemo(() => {
-    const text = normalize(jd);
+    const text = normalize(activeJDText);
     return stories
       .filter((story) => story.roles.includes(role))
       .map((story) => ({
@@ -80,7 +95,7 @@ export function ResumeWorkbench() {
       .sort((a, b) => b.relevance - a.relevance)
       .slice(0, 4)
       .map(({ story }) => story);
-  }, [jd, role]);
+  }, [activeJDText, role]);
 
   const generatedDraft = selectedStories
     .map(
@@ -88,6 +103,7 @@ export function ResumeWorkbench() {
         `【${story.title}】${story.situation}${story.action}${useStrongClaims ? story.result : story.safeResult}`,
     )
     .join("\n\n");
+  const copyText = jdMode === "batch" ? formatBatchAnalysis(batchAnalysis, jdEntries.length) : generatedDraft;
 
   const filteredStories = stories.filter((story) => {
     const haystack = normalize(
@@ -98,8 +114,65 @@ export function ResumeWorkbench() {
 
   function loadSample(nextRole: RoleId) {
     setRole(nextRole);
+    setJDMode("single");
     setJd(roleProfiles[nextRole].sample);
     setAnalyzed(false);
+  }
+
+  function mergeJDEntries(current: JDEntry[], incoming: JDEntry[]) {
+    const seen = new Set(current.map((entry) => normalize(entry.text)));
+    return [...current, ...incoming.filter((entry) => {
+      const key = normalize(entry.text);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })];
+  }
+
+  function addBatchText() {
+    const parsed = parseJDBatchInput(batchText);
+    if (!parsed.length) {
+      setJDImportError("未识别到完整 JD。请确保每份内容不少于 20 个字，并用 --- 分隔多份岗位。");
+      return;
+    }
+    setJDEntries((items) => mergeJDEntries(items, parsed));
+    setBatchText("");
+    setJDImportError("");
+    setAnalyzed(false);
+  }
+
+  async function handleJDFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []).filter((file) => file.size <= 5 * 1024 * 1024).slice(0, 100);
+    event.target.value = "";
+    if (!files.length) {
+      setJDImportError("请选择 TXT、Markdown、CSV 或 JSON 文件；单个文件不超过 5 MB。");
+      return;
+    }
+    setIsReadingJDs(true);
+    setJDImportError("");
+    try {
+      const parsed = (await Promise.all(files.map(parseJDFile))).flat();
+      if (!parsed.length) throw new Error("empty");
+      setJDEntries((items) => mergeJDEntries(items, parsed));
+      setAnalyzed(false);
+    } catch {
+      setJDImportError("文件中没有识别到可分析的 JD，请检查格式后重试。");
+    } finally {
+      setIsReadingJDs(false);
+    }
+  }
+
+  function runBatchAnalysis() {
+    const pending = parseJDBatchInput(batchText);
+    const combined = mergeJDEntries(jdEntries, pending);
+    if (!combined.length) {
+      setJDImportError("请先粘贴或上传至少一份 JD。");
+      return;
+    }
+    setJDEntries(combined);
+    setBatchText("");
+    setJDImportError("");
+    setAnalyzed(true);
   }
 
   async function processFiles(fileList: FileList | File[]) {
@@ -226,13 +299,32 @@ export function ResumeWorkbench() {
               <div className="panel input-panel">
                 <div className="panel-heading">
                   <div><span className="step">STEP 01</span><h2>输入目标岗位</h2></div>
-                  <div className="sample-actions">
-                    <button onClick={() => loadSample("pm")}>载入 PM 示例</button>
-                    <button onClick={() => loadSample("data")}>载入数据示例</button>
-                  </div>
+                  {jdMode === "single" && (
+                    <div className="sample-actions">
+                      <button onClick={() => loadSample("pm")}>载入 PM 示例</button>
+                      <button onClick={() => loadSample("data")}>载入数据示例</button>
+                    </div>
+                  )}
                 </div>
 
-                  <p className="field-label">岗位方向</p>
+                <div className="jd-mode-switch" aria-label="JD 输入模式">
+                  <button
+                    className={jdMode === "single" ? "active" : ""}
+                    type="button"
+                    onClick={() => { setJDMode("single"); setAnalyzed(false); setJDImportError(""); }}
+                  >
+                    单份 JD 定制
+                  </button>
+                  <button
+                    className={jdMode === "batch" ? "active" : ""}
+                    type="button"
+                    onClick={() => { setJDMode("batch"); setAnalyzed(false); setJDImportError(""); }}
+                  >
+                    批量 JD 洞察
+                  </button>
+                </div>
+
+                <p className="field-label">岗位方向</p>
                 <div className="role-switch">
                   {(["pm", "data"] as RoleId[]).map((item) => (
                     <button key={item} className={role === item ? "selected" : ""} onClick={() => { setRole(item); setAnalyzed(false); }}>
@@ -242,35 +334,164 @@ export function ResumeWorkbench() {
                   ))}
                 </div>
 
-                <label className="field-label" htmlFor="jd-input">JD 正文</label>
-                <textarea
-                  id="jd-input"
-                  value={jd}
-                  onChange={(event) => { setJd(event.target.value); setAnalyzed(false); }}
-                  placeholder="粘贴岗位职责、任职要求和加分项……"
-                />
+                {jdMode === "single" ? (
+                  <>
+                    <label className="field-label" htmlFor="jd-input">JD 正文</label>
+                    <textarea
+                      id="jd-input"
+                      value={jd}
+                      onChange={(event) => { setJd(event.target.value); setAnalyzed(false); }}
+                      placeholder="粘贴岗位职责、任职要求和加分项……"
+                    />
+                  </>
+                ) : (
+                  <div className="batch-jd-import">
+                    <div className="batch-import-bar">
+                      <div>
+                        <strong>批量导入岗位样本</strong>
+                        <span>支持 TXT / MD / CSV / JSON，最多 100 个文件</span>
+                      </div>
+                      <button type="button" onClick={() => jdFileInputRef.current?.click()} disabled={isReadingJDs}>
+                        {isReadingJDs ? "正在读取…" : "上传 JD 文件"}
+                      </button>
+                      <input
+                        ref={jdFileInputRef}
+                        className="visually-hidden"
+                        type="file"
+                        multiple
+                        accept=".txt,.md,.csv,.json"
+                        onChange={handleJDFiles}
+                      />
+                    </div>
+                    <label className="field-label" htmlFor="batch-jd-input">或一次粘贴多份 JD</label>
+                    <textarea
+                      className="batch-jd-textarea"
+                      id="batch-jd-input"
+                      value={batchText}
+                      onChange={(event) => { setBatchText(event.target.value); setAnalyzed(false); }}
+                      placeholder={'粘贴多份岗位信息，每份之间用一行 --- 分隔\n\n岗位名称：产品经理\n岗位职责：……\n任职要求：……\n---\n岗位名称：项目经理\n……'}
+                    />
+                    <div className="batch-actions">
+                      <button type="button" onClick={addBatchText} disabled={!batchText.trim()}>识别并加入列表</button>
+                      <button type="button" className="subtle" onClick={() => { setJDEntries([]); setBatchText(""); setAnalyzed(false); }}>清空全部</button>
+                    </div>
+                    {jdImportError && <p className="jd-import-error">{jdImportError}</p>}
+                    {jdEntries.length > 0 && (
+                      <div className="jd-queue">
+                        <div className="jd-queue-heading"><strong>待分析 JD</strong><span>{jdEntries.length} 份</span></div>
+                        {jdEntries.map((entry, index) => (
+                          <div className="jd-queue-item" key={entry.id}>
+                            <span className="jd-index">{String(index + 1).padStart(2, "0")}</span>
+                            <div><strong>{entry.title}</strong><small>{entry.source} · {entry.text.length} 字</small></div>
+                            <button type="button" aria-label={`移除 ${entry.title}`} onClick={() => { setJDEntries((items) => items.filter((item) => item.id !== entry.id)); setAnalyzed(false); }}>×</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <label className="claim-toggle">
                   <input type="checkbox" checked={useStrongClaims} onChange={(event) => setUseStrongClaims(event.target.checked)} />
                   <span><strong>保留强结果叙事</strong>使用良率、提升比例、节省金额等成果，正式投递前进入人工终检。</span>
                 </label>
 
-                <button className="primary-button" disabled={!jd.trim()} onClick={() => setAnalyzed(true)}>
-                  生成匹配结果 <span>→</span>
+                <button
+                  className="primary-button"
+                  disabled={jdMode === "single" ? !jd.trim() : !jdEntries.length && !batchText.trim()}
+                  onClick={() => jdMode === "single" ? setAnalyzed(true) : runBatchAnalysis()}
+                >
+                  {jdMode === "single" ? "生成匹配结果" : `分析 ${jdEntries.length + (batchText.trim() ? parseJDBatchInput(batchText).length : 0)} 份 JD`} <span>→</span>
                 </button>
               </div>
 
               <div className="panel result-panel">
                 <div className="panel-heading">
                   <div><span className="step">STEP 02</span><h2>匹配与选材</h2></div>
-                  {analyzed && <CopyButton text={generatedDraft} />}
+                  {analyzed && <CopyButton text={copyText} />}
                 </div>
 
                 {!analyzed ? (
                   <div className="empty-state">
                     <div className="empty-orbit"><span>JD</span></div>
                     <h3>等待岗位信息</h3>
-                    <p>可以直接粘贴真实 JD，也可以先载入示例体验。</p>
+                    <p>{jdMode === "single" ? "可以直接粘贴真实 JD，也可以先载入示例体验。" : "批量导入岗位后，将汇总高频技能、硬性要求、证据覆盖与补强建议。"}</p>
+                  </div>
+                ) : jdMode === "batch" ? (
+                  <div className="analysis-content batch-analysis-content">
+                    <div className="score-row batch-score-row">
+                      <div className="score-ring" style={{ "--score": `${batchAnalysis.averageScore * 3.6}deg` } as React.CSSProperties}>
+                        <div><strong>{batchAnalysis.averageScore}</strong><span>/ 100</span></div>
+                      </div>
+                      <div>
+                        <p className="score-label">{jdEntries.length} 份 JD · 综合证据覆盖</p>
+                        <h3>{batchAnalysis.detectedRole === "pm" ? "项目管理 / PMO 岗位群" : "数据运营 / 业务运营岗位群"}</h3>
+                        <p className="score-note">按岗位样本出现频率、硬性要求权重与现有经历证据计算，用于判断市场共性，不替代逐岗定制。</p>
+                      </div>
+                    </div>
+
+                    <section className="batch-section">
+                      <div className="draft-title"><h4>高频技能要求</h4><span>出现岗位数 / 样本总数</span></div>
+                      <div className="skill-frequency-list">
+                        {batchAnalysis.skills.slice(0, 10).map((skill) => (
+                          <div className="skill-frequency-row" key={skill.id}>
+                            <div className="skill-frequency-name"><strong>{skill.label}</strong><small>{skill.category}</small></div>
+                            <div className="frequency-track"><span style={{ width: `${Math.max(skill.ratio * 100, 5)}%` }} /></div>
+                            <b>{skill.count}/{jdEntries.length}</b>
+                            <span className={`coverage-status ${skill.status === "直接命中" ? "direct" : skill.status === "部分命中" ? "partial" : "gap"}`}>{skill.status}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+
+                    <div className="batch-requirements">
+                      <section>
+                        <h4>明确硬性要求</h4>
+                        <div className="tag-list warning">
+                          {batchAnalysis.mandatory.length ? batchAnalysis.mandatory.slice(0, 8).map((skill) => <span key={skill.id}>{skill.label} · {skill.mandatoryCount} 份</span>) : <span>样本未明确标注硬性项</span>}
+                        </div>
+                      </section>
+                      <section>
+                        <h4>加分项</h4>
+                        <div className="tag-list neutral">
+                          {batchAnalysis.bonus.length ? batchAnalysis.bonus.slice(0, 8).map((skill) => <span key={skill.id}>{skill.label} · {skill.bonusCount} 份</span>) : <span>样本未明确标注加分项</span>}
+                        </div>
+                      </section>
+                    </div>
+
+                    <section className="batch-section recommendation-section">
+                      <div className="draft-title"><h4>针对你的建议</h4><span>按优先级执行</span></div>
+                      <ol className="suggestion-list">
+                        {batchAnalysis.suggestions.map((suggestion, index) => <li key={`${index}-${suggestion}`}><span>{String(index + 1).padStart(2, "0")}</span><p>{suggestion}</p></li>)}
+                      </ol>
+                    </section>
+
+                    <section className="batch-section">
+                      <div className="draft-title"><h4>逐份 JD 匹配</h4><span>{batchAnalysis.items.length} 份</span></div>
+                      <div className="jd-breakdown-grid">
+                        {batchAnalysis.items.map((item) => (
+                          <article className="jd-breakdown-card" key={item.id}>
+                            <div><span>{item.source}</span><b>{item.score}</b></div>
+                            <h3>{item.title}</h3>
+                            <p>命中：{item.skills.slice(0, 5).map((skill) => skill.label).join("、") || "暂未识别关键词"}</p>
+                            {item.gaps.length > 0 && <small>优先补强：{item.gaps.slice(0, 3).map((skill) => skill.label).join("、")}</small>}
+                          </article>
+                        ))}
+                      </div>
+                    </section>
+
+                    <div className="draft-block">
+                      <div className="draft-title"><h4>推荐面试证据</h4><span>{selectedStories.length} 条</span></div>
+                      {selectedStories.slice(0, 3).map((story) => (
+                        <article className="draft-story" key={story.id}>
+                          <div className="story-meta"><span>{story.company}</span><em>{story.status}</em></div>
+                          <h3>{story.title}</h3>
+                          <p><b>情境与任务：</b>{story.situation}</p>
+                          <p><b>关键动作：</b>{story.action}</p>
+                          <p className="result-line"><b>成果：</b>{useStrongClaims ? story.result : story.safeResult}</p>
+                        </article>
+                      ))}
+                    </div>
                   </div>
                 ) : (
                   <div className="analysis-content">
