@@ -10,8 +10,9 @@ import {
   type JDEntry,
 } from "./jd-analysis";
 import { jdFileAccept, readJDFiles, type JDReadProgress } from "./jd-file-reader";
+import { marketJobs, marketMethodology, marketTierMeta, type MarketIndustry, type MarketTier } from "./market-data";
 
-type View = "workbench" | "knowledge" | "files";
+type View = "workbench" | "knowledge" | "files" | "market";
 
 function normalize(value: string) {
   return value.toLowerCase().replace(/\s+/g, "");
@@ -76,6 +77,11 @@ export function ResumeWorkbench() {
   const [isParsing, setIsParsing] = useState(false);
   const [importError, setImportError] = useState("");
   const [dragActive, setDragActive] = useState(false);
+  const [marketTier, setMarketTier] = useState<MarketTier | "all">("all");
+  const [marketIndustry, setMarketIndustry] = useState<MarketIndustry | "all">("all");
+  const [marketRegion, setMarketRegion] = useState("all");
+  const [marketRole, setMarketRole] = useState("all");
+  const [marketQuery, setMarketQuery] = useState("");
   const folderInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const jdFileInputRef = useRef<HTMLInputElement>(null);
@@ -114,6 +120,15 @@ export function ResumeWorkbench() {
     );
     return haystack.includes(normalize(query));
   });
+
+  const filteredMarketJobs = useMemo(() => marketJobs.filter((job) => {
+    if (marketTier !== "all" && job.tier !== marketTier) return false;
+    if (marketIndustry !== "all" && job.industry !== marketIndustry) return false;
+    if (marketRegion !== "all" && job.region !== marketRegion) return false;
+    if (marketRole !== "all" && job.roleFamily !== marketRole) return false;
+    const haystack = normalize([job.company, job.role, job.location, job.reason, job.evidence.join(" ")].join(" "));
+    return haystack.includes(normalize(marketQuery));
+  }).sort((a, b) => b.fitScore - a.fitScore), [marketTier, marketIndustry, marketRegion, marketRole, marketQuery]);
 
   function loadSample(nextRole: RoleId) {
     setRole(nextRole);
@@ -291,7 +306,7 @@ export function ResumeWorkbench() {
         <header className="topbar">
           <div className="topbar-title">
             <p className="eyebrow">EXPERIENCE → EVIDENCE → RESUME</p>
-            <h1>{view === "workbench" ? "让每一段经历，为目标岗位说话。" : view === "knowledge" ? "把实习材料，自动整理成经历。" : "报告与可投递文件"}</h1>
+            <h1>{view === "workbench" ? "让每一段经历，为目标岗位说话。" : view === "knowledge" ? "把实习材料，自动整理成经历。" : view === "files" ? "报告与可投递文件" : "从市场岗位，反推投递优先级。"}</h1>
           </div>
           <div className="topbar-actions">
             <nav className="workspace-tabs" aria-label="功能区">
@@ -303,6 +318,9 @@ export function ResumeWorkbench() {
               </button>
               <button className={view === "files" ? "active" : ""} onClick={() => setView("files")}>
                 <span>03</span><strong>文件中心</strong>
+              </button>
+              <button className={view === "market" ? "active" : ""} onClick={() => setView("market")}>
+                <span>04</span><strong>求职市场</strong>
               </button>
             </nav>
             <div className="date-badge">知识库 · 2026.08</div>
@@ -733,6 +751,94 @@ export function ResumeWorkbench() {
             <div className="privacy-callout">
               <strong>隐私提示</strong>
               <p>网站不包含原始实习文件、客户名称、供应商价格或内部人员信息。若未来公开部署，建议继续保持“只发布汇总证据”的原则。</p>
+            </div>
+          </section>
+        )}
+
+        {view === "market" && (
+          <section className="market-section">
+            <div className="market-hero">
+              <div>
+                <span className="step">JOB MARKET · 2027 CAMPUS</span>
+                <h2>求职市场</h2>
+                <p>基于两份校招/内推表与当前经历知识库，从 {marketMethodology.sampleCount.toLocaleString()} 条记录中筛选 {marketMethodology.selectedCount} 个互联网与制造业岗位方向。只保留“最适合匹配、需要海投、保底”三类。</p>
+              </div>
+              <div className="market-score-note">
+                <strong>评分逻辑</strong>
+                <p>{marketMethodology.scoreNote}</p>
+                <small>岗位更新时间截至 {marketMethodology.sourceDate}</small>
+              </div>
+            </div>
+
+            <div className="market-tier-overview">
+              {(["best", "volume", "safety"] as MarketTier[]).map((tier) => {
+                const count = marketJobs.filter((job) => job.tier === tier).length;
+                return (
+                  <button type="button" className={marketTier === tier ? `active tier-${tier}` : `tier-${tier}`} key={tier} onClick={() => setMarketTier(marketTier === tier ? "all" : tier)}>
+                    <span>{marketTierMeta[tier].index}</span>
+                    <div><strong>{marketTierMeta[tier].label}</strong><small>{marketTierMeta[tier].short} · {count} 个</small></div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="market-filters">
+              <label>搜索公司/岗位<input value={marketQuery} onChange={(event) => setMarketQuery(event.target.value)} placeholder="例如：上海、数据分析、供应链" /></label>
+              <label>行业<select value={marketIndustry} onChange={(event) => setMarketIndustry(event.target.value as MarketIndustry | "all")}><option value="all">全部行业</option><option value="互联网">互联网</option><option value="制造业">制造业</option></select></label>
+              <label>地区<select value={marketRegion} onChange={(event) => setMarketRegion(event.target.value)}><option value="all">全部地区</option><option value="上海">上海</option><option value="浙江">浙江</option><option value="江苏">江苏</option><option value="江浙沪多地">江浙沪多地</option></select></label>
+              <label>方向<select value={marketRole} onChange={(event) => setMarketRole(event.target.value)}><option value="all">全部方向</option><option value="数据/经营分析">数据/经营分析</option><option value="项目管理/PMO">项目管理/PMO</option><option value="产品/运营">产品/运营</option><option value="风控/策略">风控/策略</option><option value="供应链/质量">供应链/质量</option></select></label>
+              <button type="button" onClick={() => { setMarketTier("all"); setMarketIndustry("all"); setMarketRegion("all"); setMarketRole("all"); setMarketQuery(""); }}>重置</button>
+            </div>
+
+            <div className="market-result-line">
+              <p>当前显示 <strong>{filteredMarketJobs.length}</strong> 个岗位方向</p>
+              <span>薪资均未披露具体数值；展示的是相对市场层级</span>
+            </div>
+
+            {(["best", "volume", "safety"] as MarketTier[]).map((tier) => {
+              const jobs = filteredMarketJobs.filter((job) => job.tier === tier);
+              if (!jobs.length || (marketTier !== "all" && marketTier !== tier)) return null;
+              const meta = marketTierMeta[tier];
+              return (
+                <section className={`market-tier-section tier-${tier}`} key={tier}>
+                  <div className="market-tier-heading">
+                    <span>{meta.index}</span>
+                    <div><h3>{meta.label}</h3><p>{meta.description}</p></div>
+                    <b>{jobs.length} 个</b>
+                  </div>
+                  <div className="market-job-grid">
+                    {jobs.map((job) => (
+                      <article className="market-job-card" key={job.id}>
+                        <div className="market-card-top">
+                          <div><span>{job.industry}</span><em>{job.region}</em></div>
+                          <div className="market-fit-score"><strong>{job.fitScore}</strong><small>适配度</small></div>
+                        </div>
+                        <h3>{job.company}</h3>
+                        <p className="market-role">{job.role}</p>
+                        <div className="market-metrics">
+                          <span><small>专业匹配</small><b>{job.professionalScore}%</b></span>
+                          <span><small>压力预估</small><b>{job.pressure}</b></span>
+                          <span><small>薪资层级</small><b>{job.salary}</b></span>
+                        </div>
+                        <p className="market-location">工作地点 · {job.location}</p>
+                        <div className="market-reason"><strong>推荐理由</strong><p>{job.reason}</p></div>
+                        <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
+                        <div className="market-card-footer">
+                          <small>{job.source} · {job.updated}</small>
+                          <a href={job.applyUrl} target="_blank" rel="noreferrer">前往投递 ↗</a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+
+            {!filteredMarketJobs.length && <div className="market-empty"><h3>没有符合当前筛选的岗位</h3><p>放宽地区或岗位方向后再查看。</p></div>}
+
+            <div className="market-disclaimer">
+              <strong>使用说明</strong>
+              <p>{marketMethodology.pressureNote} 投递前请在官方页面再次确认岗位仍开放、毕业时间和专业限制；内推码可能随时间失效。</p>
             </div>
           </section>
         )}
