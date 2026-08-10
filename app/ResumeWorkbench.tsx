@@ -434,8 +434,8 @@ export function ResumeWorkbench() {
           <section className="files-section">
             <div className="files-intro">
               <span className="step">DELIVERABLES</span>
-              <h2>从完整报告到可投递简历</h2>
-              <p>下载包均来自当前本地经历知识库。Overleaf ZIP 包含主 LaTeX 文件与照片；Markdown 报告适合继续编辑与复盘。</p>
+              <h2>从完整项目复盘到可投递简历</h2>
+              <p>先阅读每段实习的全景报告，再用项目运营手册准备完整生命周期、90 秒主回答与二次追问。Markdown 文件可下载后继续批注；上传材料仍只在当前浏览器内解析。</p>
             </div>
             <div className="file-list">
               {downloads.map((file, index) => (

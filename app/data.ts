@@ -141,6 +141,13 @@ export const roleProfiles = {
 } as const;
 
 export const downloads = [
+  { title: "面试项目总导航", detail: "三段实习的项目选择、90秒讲法与追问地图", href: `${import.meta.env.BASE_URL}reports/interview-project-master-guide.md`, kind: "面试手册" },
+  { title: "AUMOVIO 实习全景报告", detail: "W-HUD量产项目、角色边界、交付物与STAR故事", href: `${import.meta.env.BASE_URL}reports/aumovio-internship-report.md`, kind: "实习报告" },
+  { title: "AUMOVIO 项目运营手册", detail: "样件交付与MLC80/PCN/LTB全生命周期", href: `${import.meta.env.BASE_URL}reports/aumovio-project-playbooks.md`, kind: "项目手册" },
+  { title: "适趣 AI 实习全景报告", detail: "多平台数据、指标、异常监测与实验复盘", href: `${import.meta.env.BASE_URL}reports/shiqu-ai-internship-report.md`, kind: "实习报告" },
+  { title: "适趣 AI 项目运营手册", detail: "数据链路、动态阈值与A/B实验完整运营逻辑", href: `${import.meta.env.BASE_URL}reports/shiqu-ai-project-playbooks.md`, kind: "项目手册" },
+  { title: "一知智能实习全景报告", detail: "成本、绩效、价格、合同与应收运营全景", href: `${import.meta.env.BASE_URL}reports/yizhi-intelligence-internship-report.md`, kind: "实习报告" },
+  { title: "一知智能项目运营手册", detail: "六个经营运营项目的端到端生命周期", href: `${import.meta.env.BASE_URL}reports/yizhi-intelligence-project-playbooks.md`, kind: "项目手册" },
   { title: "PM / PMO 简历", detail: "Overleaf ZIP · 展开式 STAR", href: `${import.meta.env.BASE_URL}downloads/resume-pm-overleaf.zip`, kind: "简历" },
   { title: "数据 / 业务运营简历", detail: "Overleaf ZIP · 展开式 STAR", href: `${import.meta.env.BASE_URL}downloads/resume-data-ops-overleaf.zip`, kind: "简历" },
   { title: "AUMOVIO 经历知识条目", detail: "结构化证据与岗位标签", href: `${import.meta.env.BASE_URL}downloads/aumovio-entries.yaml`, kind: "知识库" },
