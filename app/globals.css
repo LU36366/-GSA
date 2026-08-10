@@ -294,6 +294,31 @@ textarea.batch-jd-textarea { min-height: 170px; }
 .market-score-note strong { color: var(--acid); font-size: 11px; }
 .market-score-note p { margin: 8px 0 !important; color: rgba(255,255,255,.72) !important; font-size: 10px !important; line-height: 1.65 !important; }
 .market-score-note small { color: rgba(255,255,255,.45); font-size: 9px; }
+.market-source-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+.market-source-tabs button { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; align-items: center; padding: 16px 18px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,254,250,.78); color: var(--ink); text-align: left; cursor: pointer; transition: .2s ease; }
+.market-source-tabs button:hover, .market-source-tabs button.active { border-color: var(--green); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(28,54,44,.08); }
+.market-source-tabs button.active { background: var(--green); color: #fff; }
+.market-source-tabs button.active.boss { background: #9c4d2f; border-color: #9c4d2f; }
+.market-source-tabs span { font-size: 13px; font-weight: 800; }
+.market-source-tabs strong { grid-row: 1 / 3; grid-column: 2; font: 500 30px/1 Georgia, serif; }
+.market-source-tabs small { color: var(--muted); font-size: 9px; }
+.market-source-tabs button.active small { color: rgba(255,255,255,.62); }
+.boss-market-panel { animation: rise .28s ease both; }
+.boss-market-intro { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; margin-bottom: 12px; padding: 22px; border-radius: 14px; background: #f4e4d8; }
+.boss-market-intro > div:first-child > span { color: #9c4d2f; font: 800 9px ui-monospace, monospace; letter-spacing: .1em; }
+.boss-market-intro h3 { margin: 6px 0 7px; font: 500 24px/1.2 Georgia, "Noto Serif SC", serif; }
+.boss-market-intro p { max-width: 760px; margin: 0; color: #65574f; font-size: 10px; line-height: 1.7; }
+.boss-market-intro > div:last-child { display: grid; grid-template-columns: auto auto; gap: 3px 9px; align-items: baseline; min-width: 150px; }
+.boss-market-intro > div:last-child strong { color: #9c4d2f; font: 500 25px Georgia, serif; }
+.boss-market-intro > div:last-child small { color: #725f55; font-size: 9px; }
+.boss-priority-section { margin-top: 26px; }
+.boss-priority-section .market-tier-heading > span { background: #f3d9c8; color: #8a472f; }
+.boss-priority-section.boss-应届优先 .market-tier-heading > span { background: #dff2b2; color: #31502b; }
+.boss-priority-section.boss-挑战岗位 .market-tier-heading > span { background: #e2e5e0; color: #536158; }
+.boss-job-card { border-top: 3px solid #c87957; }
+.boss-salary { margin: 10px 0 0; color: #9c4d2f; font: 700 16px/1.2 ui-monospace, monospace; }
+.boss-job-card .market-metrics b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boss-disclaimer { border-left-color: #9c4d2f; }
 .market-tier-overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin: 18px 0; }
 .market-tier-overview button { display: grid; grid-template-columns: 42px 1fr; gap: 11px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,254,250,.8); text-align: left; cursor: pointer; transition: .2s ease; }
 .market-tier-overview button:hover, .market-tier-overview button.active { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(28,54,44,.08); }
@@ -413,7 +438,8 @@ textarea.batch-jd-textarea { min-height: 170px; }
   .export-button { margin-top: 14px; }
   .file-row { grid-template-columns: 34px 1fr 28px; }
   .file-row em { display: none; }
-  .market-hero, .market-tier-overview, .market-job-grid, .market-filters { grid-template-columns: 1fr; }
+  .market-hero, .market-source-tabs, .boss-market-intro, .market-tier-overview, .market-job-grid, .market-filters { grid-template-columns: 1fr; }
+  .boss-market-intro > div:last-child { grid-template-columns: auto 1fr; }
   .market-filters label:first-child { grid-column: auto; }
   .market-tier-heading { grid-template-columns: 42px 1fr; }
   .market-tier-heading > b { display: none; }

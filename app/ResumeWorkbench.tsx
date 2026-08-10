@@ -11,6 +11,7 @@ import {
 } from "./jd-analysis";
 import { jdFileAccept, readJDFiles, type JDReadProgress } from "./jd-file-reader";
 import { marketJobs, marketMethodology, marketTierMeta, type MarketIndustry, type MarketTier } from "./market-data";
+import { bossMarketJobs, bossMarketMeta, type BossPriority, type BossTrack } from "./boss-market-data";
 
 type View = "workbench" | "knowledge" | "files" | "market";
 
@@ -82,6 +83,11 @@ export function ResumeWorkbench() {
   const [marketRegion, setMarketRegion] = useState("all");
   const [marketRole, setMarketRole] = useState("all");
   const [marketQuery, setMarketQuery] = useState("");
+  const [marketSource, setMarketSource] = useState<"campus" | "boss">("campus");
+  const [bossPriority, setBossPriority] = useState<BossPriority | "all">("all");
+  const [bossTrack, setBossTrack] = useState<BossTrack | "all">("all");
+  const [bossCity, setBossCity] = useState("all");
+  const [bossQuery, setBossQuery] = useState("");
   const folderInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const jdFileInputRef = useRef<HTMLInputElement>(null);
@@ -129,6 +135,14 @@ export function ResumeWorkbench() {
     const haystack = normalize([job.company, job.role, job.location, job.reason, job.evidence.join(" ")].join(" "));
     return haystack.includes(normalize(marketQuery));
   }).sort((a, b) => b.fitScore - a.fitScore), [marketTier, marketIndustry, marketRegion, marketRole, marketQuery]);
+
+  const filteredBossJobs = useMemo(() => bossMarketJobs.filter((job) => {
+    if (bossPriority !== "all" && job.priority !== bossPriority) return false;
+    if (bossTrack !== "all" && job.track !== bossTrack) return false;
+    if (bossCity !== "all" && !job.city.startsWith(bossCity)) return false;
+    const haystack = normalize([job.company, job.role, job.city, job.track, job.reason, job.evidence.join(" ")].join(" "));
+    return haystack.includes(normalize(bossQuery));
+  }).sort((a, b) => b.fitScore - a.fitScore), [bossPriority, bossTrack, bossCity, bossQuery]);
 
   function loadSample(nextRole: RoleId) {
     setRole(nextRole);
@@ -770,6 +784,66 @@ export function ResumeWorkbench() {
               </div>
             </div>
 
+            <div className="market-source-tabs" aria-label="岗位来源">
+              <button type="button" className={marketSource === "campus" ? "active" : ""} onClick={() => setMarketSource("campus")}>
+                <span>校招精选</span><strong>{marketJobs.length}</strong><small>校招表与官方投递入口</small>
+              </button>
+              <button type="button" className={marketSource === "boss" ? "active boss" : "boss"} onClick={() => setMarketSource("boss")}>
+                <span>BOSS 海投</span><strong>{bossMarketMeta.total}</strong><small>制造业 PM / PMO 岗位池</small>
+              </button>
+            </div>
+
+            {marketSource === "boss" && (
+              <div className="boss-market-panel">
+                <div className="boss-market-intro">
+                  <div><span>BOSS DIRECT · MANUFACTURING PM</span><h3>制造业项目岗海投池</h3><p>围绕汽车项目、智能制造、自动化设备、新能源、半导体与工业供应链筛选。排序优先考虑应届可投、AUMOVIO 汽车项目经历可迁移程度和江浙沪/合肥区位。</p></div>
+                  <div><strong>{bossMarketJobs.filter((job) => job.priority === "应届优先").length}</strong><small>应届优先</small><strong>{bossMarketJobs.filter((job) => job.priority === "可争取").length}</strong><small>1–3 年可争取</small></div>
+                </div>
+
+                <div className="market-filters boss-filters">
+                  <label>搜索公司/岗位<input value={bossQuery} onChange={(event) => setBossQuery(event.target.value)} placeholder="例如：汽车、合肥、项目管理" /></label>
+                  <label>投递级别<select value={bossPriority} onChange={(event) => setBossPriority(event.target.value as BossPriority | "all")}><option value="all">全部级别</option><option value="应届优先">应届优先</option><option value="可争取">可争取</option><option value="挑战岗位">挑战岗位</option></select></label>
+                  <label>制造方向<select value={bossTrack} onChange={(event) => setBossTrack(event.target.value as BossTrack | "all")}><option value="all">全部方向</option><option value="汽车/零部件">汽车/零部件</option><option value="智能制造/自动化">智能制造/自动化</option><option value="新能源/储能">新能源/储能</option><option value="电子/半导体">电子/半导体</option><option value="工业供应链">工业供应链</option></select></label>
+                  <label>城市<select value={bossCity} onChange={(event) => setBossCity(event.target.value)}><option value="all">全部城市</option><option value="合肥">合肥</option><option value="苏州">苏州</option><option value="常州">常州</option><option value="南京">南京</option><option value="上海">上海</option><option value="盐城">盐城</option></select></label>
+                  <button type="button" onClick={() => { setBossPriority("all"); setBossTrack("all"); setBossCity("all"); setBossQuery(""); }}>重置</button>
+                </div>
+
+                <div className="market-result-line">
+                  <p>当前显示 <strong>{filteredBossJobs.length}</strong> / {bossMarketMeta.total} 个 BOSS 岗位</p>
+                  <span>采集于 {bossMarketMeta.sourceDate} · 按适配度排序</span>
+                </div>
+
+                {(["应届优先", "可争取", "挑战岗位"] as BossPriority[]).map((priority) => {
+                  const jobs = filteredBossJobs.filter((job) => job.priority === priority);
+                  if (!jobs.length) return null;
+                  const detail = priority === "应届优先" ? "经验不限、在校/应届或 1 年以内，建议先沟通" : priority === "可争取" ? "主要要求 1–3 年，可用强相关实习成果争取" : "年限存在明显缺口，用于高匹配挑战与能力对标";
+                  return (
+                    <section className={`boss-priority-section boss-${priority}`} key={priority}>
+                      <div className="market-tier-heading"><span>{priority === "应届优先" ? "A" : priority === "可争取" ? "B" : "C"}</span><div><h3>{priority}</h3><p>{detail}</p></div><b>{jobs.length} 个</b></div>
+                      <div className="market-job-grid">
+                        {jobs.map((job) => (
+                          <article className="market-job-card boss-job-card" key={job.id}>
+                            <div className="market-card-top"><div><span>{job.track}</span><em>{job.priority}</em></div><div className="market-fit-score"><strong>{job.fitScore}</strong><small>适配度</small></div></div>
+                            <h3>{job.company}</h3><p className="market-role">{job.role}</p>
+                            <p className="boss-salary">{job.salary}</p>
+                            <div className="market-metrics"><span><small>经验</small><b>{job.experience}</b></span><span><small>学历</small><b>{job.education}</b></span><span><small>城市</small><b>{job.city.split("·")[0]}</b></span></div>
+                            <p className="market-location">工作地点 · {job.city}</p>
+                            <div className="market-reason"><strong>为什么值得投</strong><p>{job.reason}</p></div>
+                            <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
+                            <div className="market-card-footer"><small>BOSS 公开岗位 · {bossMarketMeta.sourceDate}</small><a href={job.bossUrl} target="_blank" rel="noreferrer">BOSS 查看 ↗</a></div>
+                          </article>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+                {!filteredBossJobs.length && <div className="market-empty"><h3>没有符合当前筛选的岗位</h3><p>放宽城市、方向或投递级别后再查看。</p></div>}
+                <div className="market-disclaimer boss-disclaimer"><strong>BOSS 海投说明</strong><p>{bossMarketMeta.note} 本页只做筛选与投递辅助，不会自动向招聘方发送简历或消息。</p></div>
+              </div>
+            )}
+
+            {marketSource === "campus" && <>
+
             <div className="market-tier-overview">
               {(["best", "volume", "safety"] as MarketTier[]).map((tier) => {
                 const count = marketJobs.filter((job) => job.tier === tier).length;
@@ -840,6 +914,7 @@ export function ResumeWorkbench() {
               <strong>使用说明</strong>
               <p>{marketMethodology.pressureNote} 投递前请在官方页面再次确认岗位仍开放、毕业时间和专业限制；内推码可能随时间失效。</p>
             </div>
+            </>}
           </section>
         )}
       </section>
