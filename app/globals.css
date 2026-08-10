@@ -98,6 +98,22 @@ textarea:focus, .knowledge-toolbar input:focus { border-color: var(--green-2); b
 .jd-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 20px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: #f2f1ea; }
 .jd-mode-switch button { padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; }
 .jd-mode-switch button.active { background: #fff; color: var(--green); box-shadow: 0 4px 15px rgba(24,56,45,.08); }
+.jd-screenshot-upload { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 13px; border: 1px dashed #98a99e; border-radius: 11px; background: linear-gradient(135deg, #f7f8f2, #fffaf3); }
+.jd-screenshot-upload > div { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.upload-camera { flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--green); color: var(--acid); font-size: 15px; }
+.jd-screenshot-upload p { margin: 0; }
+.jd-screenshot-upload strong, .jd-screenshot-upload small { display: block; }
+.jd-screenshot-upload strong { font-size: 11px; }
+.jd-screenshot-upload small { margin-top: 4px; color: var(--muted); font-size: 8px; line-height: 1.45; }
+.jd-screenshot-upload button { flex: 0 0 auto; padding: 8px 11px; border: 1px solid var(--green); border-radius: 8px; background: var(--green); color: #fff; font-size: 10px; font-weight: 800; cursor: pointer; }
+.jd-screenshot-upload button:disabled { opacity: .55; cursor: wait; }
+.ocr-progress { margin-top: 9px; padding: 10px 11px; border-radius: 9px; background: #eff2eb; }
+.ocr-progress > div { display: flex; justify-content: space-between; gap: 10px; color: #435048; font-size: 9px; }
+.ocr-progress b { color: var(--green-2); font: 700 9px ui-monospace, monospace; }
+.ocr-progress i { display: block; height: 5px; overflow: hidden; margin-top: 7px; border-radius: 999px; background: #dce1d8; }
+.ocr-progress i span { display: block; height: 100%; border-radius: inherit; background: var(--orange); transition: width .2s ease; }
+.ocr-progress small { display: block; overflow: hidden; margin-top: 5px; color: var(--muted); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.jd-source-note { margin: 9px 0 0; color: var(--green-2); font-size: 9px; line-height: 1.5; }
 .batch-jd-import { margin-top: 18px; }
 .batch-import-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px; border: 1px dashed #aab4aa; border-radius: 11px; background: #f8f8f2; }
 .batch-import-bar > div { min-width: 0; }
@@ -307,6 +323,9 @@ textarea.batch-jd-textarea { min-height: 170px; }
   .input-panel, .result-panel { padding: 18px; }
   .panel-heading { display: block; }
   .sample-actions { margin-top: 12px; }
+  .jd-screenshot-upload { align-items: flex-start; }
+  .jd-screenshot-upload > div { align-items: flex-start; }
+  .jd-screenshot-upload small { max-width: 170px; }
   .coverage-grid, .knowledge-grid, .import-card-grid { grid-template-columns: 1fr; }
   .batch-requirements, .jd-breakdown-grid { grid-template-columns: 1fr; }
   .skill-frequency-row { grid-template-columns: minmax(100px, 1fr) 38px 68px; }

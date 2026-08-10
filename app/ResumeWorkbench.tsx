@@ -7,9 +7,9 @@ import {
   analyzeJDBatch,
   formatBatchAnalysis,
   parseJDBatchInput,
-  parseJDFile,
   type JDEntry,
 } from "./jd-analysis";
+import { jdFileAccept, readJDFiles, type JDReadProgress } from "./jd-file-reader";
 
 type View = "workbench" | "knowledge" | "files";
 
@@ -67,6 +67,8 @@ export function ResumeWorkbench() {
   const [jdEntries, setJDEntries] = useState<JDEntry[]>([]);
   const [jdImportError, setJDImportError] = useState("");
   const [isReadingJDs, setIsReadingJDs] = useState(false);
+  const [jdReadProgress, setJDReadProgress] = useState<JDReadProgress | null>(null);
+  const [singleJDSource, setSingleJDSource] = useState("");
   const [analyzed, setAnalyzed] = useState(false);
   const [useStrongClaims, setUseStrongClaims] = useState(true);
   const [query, setQuery] = useState("");
@@ -77,6 +79,7 @@ export function ResumeWorkbench() {
   const folderInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const jdFileInputRef = useRef<HTMLInputElement>(null);
+  const singleJDFileInputRef = useRef<HTMLInputElement>(null);
 
   const analysis = useMemo(() => analyzeJD(jd, role), [jd, role]);
   const batchAnalysis = useMemo(() => analyzeJDBatch(jdEntries, role), [jdEntries, role]);
@@ -142,16 +145,17 @@ export function ResumeWorkbench() {
   }
 
   async function handleJDFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []).filter((file) => file.size <= 5 * 1024 * 1024).slice(0, 100);
+    const files = Array.from(event.target.files ?? []).filter((file) => file.size <= 15 * 1024 * 1024).slice(0, 100);
     event.target.value = "";
     if (!files.length) {
-      setJDImportError("请选择 TXT、Markdown、CSV 或 JSON 文件；单个文件不超过 5 MB。");
+      setJDImportError("请选择图片、PDF、DOCX 或文本文件；单个文件不超过 15 MB。");
       return;
     }
     setIsReadingJDs(true);
     setJDImportError("");
     try {
-      const parsed = (await Promise.all(files.map(parseJDFile))).flat();
+      const results = await readJDFiles(files, setJDReadProgress);
+      const parsed = results.flatMap((result) => parseJDBatchInput(result.text, `${result.name} · ${result.method}`));
       if (!parsed.length) throw new Error("empty");
       setJDEntries((items) => mergeJDEntries(items, parsed));
       setAnalyzed(false);
@@ -159,6 +163,31 @@ export function ResumeWorkbench() {
       setJDImportError("文件中没有识别到可分析的 JD，请检查格式后重试。");
     } finally {
       setIsReadingJDs(false);
+      setJDReadProgress(null);
+    }
+  }
+
+  async function handleSingleJDFiles(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []).filter((file) => file.size <= 15 * 1024 * 1024).slice(0, 12);
+    event.target.value = "";
+    if (!files.length) {
+      setJDImportError("请选择图片、PDF、DOCX 或文本文件；单个文件不超过 15 MB。");
+      return;
+    }
+    setIsReadingJDs(true);
+    setJDImportError("");
+    setSingleJDSource("");
+    try {
+      const results = await readJDFiles(files, setJDReadProgress);
+      if (!results.length) throw new Error("empty");
+      setJd(results.map((result) => result.text).join("\n\n"));
+      setSingleJDSource(`${results.map((result) => result.name).join("、")} · ${results.map((result) => result.method).filter((method, index, list) => list.indexOf(method) === index).join(" + ")}`);
+      setAnalyzed(false);
+    } catch {
+      setJDImportError("没有识别到足够的岗位文字。建议上传清晰原图，或将图片裁剪到 JD 正文区域后重试。");
+    } finally {
+      setIsReadingJDs(false);
+      setJDReadProgress(null);
     }
   }
 
@@ -336,6 +365,32 @@ export function ResumeWorkbench() {
 
                 {jdMode === "single" ? (
                   <>
+                    <div className="jd-screenshot-upload">
+                      <input
+                        ref={singleJDFileInputRef}
+                        className="visually-hidden"
+                        type="file"
+                        multiple
+                        accept={jdFileAccept}
+                        onChange={handleSingleJDFiles}
+                      />
+                      <div>
+                        <span className="upload-camera" aria-hidden="true">▣</span>
+                        <p><strong>上传 JD 截图或文档</strong><small>支持多张截图合并识别，也可上传 PDF、DOCX 和文本文件</small></p>
+                      </div>
+                      <button type="button" onClick={() => singleJDFileInputRef.current?.click()} disabled={isReadingJDs}>
+                        {isReadingJDs ? "识别中…" : "选择文件"}
+                      </button>
+                    </div>
+                    {isReadingJDs && jdReadProgress && (
+                      <div className="ocr-progress" role="status">
+                        <div><span>{jdReadProgress.message}</span><b>{jdReadProgress.percent}%</b></div>
+                        <i><span style={{ width: `${jdReadProgress.percent}%` }} /></i>
+                        <small>{jdReadProgress.fileName}</small>
+                      </div>
+                    )}
+                    {singleJDSource && <p className="jd-source-note">已识别：{singleJDSource}。下方文字可继续修改。</p>}
+                    {jdImportError && <p className="jd-import-error">{jdImportError}</p>}
                     <label className="field-label" htmlFor="jd-input">JD 正文</label>
                     <textarea
                       id="jd-input"
@@ -349,7 +404,7 @@ export function ResumeWorkbench() {
                     <div className="batch-import-bar">
                       <div>
                         <strong>批量导入岗位样本</strong>
-                        <span>支持 TXT / MD / CSV / JSON，最多 100 个文件</span>
+                        <span>支持截图、PDF、DOCX、TXT、MD、CSV、JSON，最多 100 个文件</span>
                       </div>
                       <button type="button" onClick={() => jdFileInputRef.current?.click()} disabled={isReadingJDs}>
                         {isReadingJDs ? "正在读取…" : "上传 JD 文件"}
@@ -359,10 +414,17 @@ export function ResumeWorkbench() {
                         className="visually-hidden"
                         type="file"
                         multiple
-                        accept=".txt,.md,.csv,.json"
+                        accept={jdFileAccept}
                         onChange={handleJDFiles}
                       />
                     </div>
+                    {isReadingJDs && jdReadProgress && (
+                      <div className="ocr-progress" role="status">
+                        <div><span>{jdReadProgress.message}</span><b>{jdReadProgress.percent}%</b></div>
+                        <i><span style={{ width: `${jdReadProgress.percent}%` }} /></i>
+                        <small>{jdReadProgress.fileName}</small>
+                      </div>
+                    )}
                     <label className="field-label" htmlFor="batch-jd-input">或一次粘贴多份 JD</label>
                     <textarea
                       className="batch-jd-textarea"
