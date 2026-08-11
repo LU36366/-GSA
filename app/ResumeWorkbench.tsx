@@ -814,7 +814,7 @@ export function ResumeWorkbench() {
                 <span>校招精选</span><strong>{marketJobs.length}</strong><small>校招表与官方投递入口</small>
               </button>
               <button type="button" className={marketSource === "boss" ? "active boss" : "boss"} onClick={() => setMarketSource("boss")}>
-                <span>BOSS 海投</span><strong>{bossMarketMeta.total}</strong><small>制造业 PM / PMO 岗位池</small>
+                <span>BOSS 日常实习</span><strong>{bossMarketMeta.total}</strong><small>按 JD 胜率排序的在招机会</small>
               </button>
             </div>
 
@@ -868,41 +868,42 @@ export function ResumeWorkbench() {
             {marketSource === "boss" && (
               <div className="boss-market-panel">
                 <div className="boss-market-intro">
-                  <div><span>BOSS DIRECT · MANUFACTURING PM</span><h3>制造业项目岗海投池</h3><p>围绕汽车项目、智能制造、自动化设备、新能源、半导体与工业供应链筛选。排序优先考虑应届可投、AUMOVIO 汽车项目经历可迁移程度和江浙沪/合肥区位。</p></div>
-                  <div><strong>{bossMarketJobs.filter((job) => job.priority === "应届优先").length}</strong><small>应届优先</small><strong>{bossMarketJobs.filter((job) => job.priority === "可争取").length}</strong><small>1–3 年可争取</small></div>
+                  <div><span>BOSS DIRECT · DAILY INTERNSHIP</span><h3>只看日常实习的高胜率岗位池</h3><p>不限制岗位名称，以你的证据覆盖为核心筛选：AUMOVIO 对应项目管理、生产与供应链，适趣 AI 和一知智能对应运营、数据支持与流程岗位。已排除明显正式岗、高年限岗和仅限 2026/2027 届的岗位。</p></div>
+                  <div><strong>{bossMarketMeta.highFit}</strong><small>高胜率匹配</small><strong>{bossMarketMeta.recent}</strong><small>近30天公开</small></div>
                 </div>
 
                 <div className="market-filters boss-filters">
-                  <label>搜索公司/岗位<input value={bossQuery} onChange={(event) => setBossQuery(event.target.value)} placeholder="例如：汽车、合肥、项目管理" /></label>
-                  <label>投递级别<select value={bossPriority} onChange={(event) => setBossPriority(event.target.value as BossPriority | "all")}><option value="all">全部级别</option><option value="应届优先">应届优先</option><option value="可争取">可争取</option><option value="挑战岗位">挑战岗位</option></select></label>
-                  <label>制造方向<select value={bossTrack} onChange={(event) => setBossTrack(event.target.value as BossTrack | "all")}><option value="all">全部方向</option><option value="汽车/零部件">汽车/零部件</option><option value="智能制造/自动化">智能制造/自动化</option><option value="新能源/储能">新能源/储能</option><option value="电子/半导体">电子/半导体</option><option value="工业供应链">工业供应链</option></select></label>
-                  <label>城市<select value={bossCity} onChange={(event) => setBossCity(event.target.value)}><option value="all">全部城市</option><option value="合肥">合肥</option><option value="苏州">苏州</option><option value="常州">常州</option><option value="南京">南京</option><option value="上海">上海</option><option value="盐城">盐城</option></select></label>
+                  <label>搜索公司/岗位<input value={bossQuery} onChange={(event) => setBossQuery(event.target.value)} placeholder="例如：上海、采购、项目管理" /></label>
+                  <label>投递胜率<select value={bossPriority} onChange={(event) => setBossPriority(event.target.value as BossPriority | "all")}><option value="all">全部层级</option><option value="高胜率匹配">高胜率匹配</option><option value="重点海投">重点海投</option><option value="补量尝试">补量尝试</option></select></label>
+                  <label>岗位方向<select value={bossTrack} onChange={(event) => setBossTrack(event.target.value as BossTrack | "all")}><option value="all">全部方向</option><option value="项目管理/PMO">项目管理/PMO</option><option value="采购/供应链">采购/供应链</option><option value="业务/产品运营">业务/产品运营</option><option value="经营/数据支持">经营/数据支持</option><option value="生产/质量支持">生产/质量支持</option></select></label>
+                  <label>城市<select value={bossCity} onChange={(event) => setBossCity(event.target.value)}><option value="all">全部城市</option><option value="上海">上海</option><option value="杭州">杭州</option><option value="苏州">苏州</option><option value="常州">常州</option><option value="合肥">合肥</option><option value="深圳">深圳</option><option value="厦门">厦门</option><option value="西安">西安</option></select></label>
                   <button type="button" onClick={() => { setBossPriority("all"); setBossTrack("all"); setBossCity("all"); setBossQuery(""); }}>重置</button>
                 </div>
 
                 <div className="market-result-line">
                   <p>当前显示 <strong>{filteredBossJobs.length}</strong> / {bossMarketMeta.total} 个 BOSS 岗位</p>
-                  <span>采集于 {bossMarketMeta.sourceDate} · 按适配度排序</span>
+                  <span>全部为日常实习 · 核验于 {bossMarketMeta.sourceDate} · 按 JD 适配度排序</span>
                 </div>
 
-                {(["应届优先", "可争取", "挑战岗位"] as BossPriority[]).map((priority) => {
+                {(["高胜率匹配", "重点海投", "补量尝试"] as BossPriority[]).map((priority) => {
                   const jobs = filteredBossJobs.filter((job) => job.priority === priority);
                   if (!jobs.length) return null;
-                  const detail = priority === "应届优先" ? "经验不限、在校/应届或 1 年以内，建议先沟通" : priority === "可争取" ? "主要要求 1–3 年，可用强相关实习成果争取" : "年限存在明显缺口，用于高匹配挑战与能力对标";
+                  const detail = priority === "高胜率匹配" ? "JD 与现有经历形成直接证据链，建议逐岗定制后优先沟通" : priority === "重点海投" ? "核心能力可迁移，建议按岗位方向批量投递并迭代反馈" : "门槛较低或方向相邻，用于补充投递量并验证市场反馈";
                   return (
                     <section className={`boss-priority-section boss-${priority}`} key={priority}>
-                      <div className="market-tier-heading"><span>{priority === "应届优先" ? "A" : priority === "可争取" ? "B" : "C"}</span><div><h3>{priority}</h3><p>{detail}</p></div><b>{jobs.length} 个</b></div>
+                      <div className="market-tier-heading"><span>{priority === "高胜率匹配" ? "P0" : priority === "重点海投" ? "P1" : "P2"}</span><div><h3>{priority}</h3><p>{detail}</p></div><b>{jobs.length} 个</b></div>
                       <div className="market-job-grid">
                         {jobs.map((job) => (
                           <article className="market-job-card boss-job-card" key={job.id}>
-                            <div className="market-card-top"><div><span>{job.track}</span><em>{job.priority}</em></div><div className="market-fit-score"><strong>{job.fitScore}</strong><small>适配度</small></div></div>
+                            <div className="market-card-top"><div><span>{job.track}</span><em>{job.availability}</em></div><div className="market-fit-score"><strong>{job.fitScore}</strong><small>JD适配</small></div></div>
                             <h3>{job.company}</h3><p className="market-role">{job.role}</p>
                             <p className="boss-salary">{job.salary}</p>
-                            <div className="market-metrics"><span><small>经验</small><b>{job.experience}</b></span><span><small>学历</small><b>{job.education}</b></span><span><small>城市</small><b>{job.city.split("·")[0]}</b></span></div>
+                            <div className="market-metrics"><span><small>类型</small><b>日常实习</b></span><span><small>规模</small><b>{job.companySize}</b></span><span><small>城市</small><b>{job.city.split("·")[0]}</b></span></div>
                             <p className="market-location">工作地点 · {job.city}</p>
                             <div className="market-reason"><strong>为什么值得投</strong><p>{job.reason}</p></div>
                             <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
-                            <div className="market-card-footer"><small>BOSS 公开岗位 · {bossMarketMeta.sourceDate}</small><a href={job.bossUrl} target="_blank" rel="noreferrer">BOSS 查看 ↗</a></div>
+                            <p className="boss-gap"><strong>投前动作：</strong>{job.gap}</p>
+                            <div className="market-card-footer"><small>{job.availability} · 核验 {bossMarketMeta.sourceDate}</small><a href={job.bossUrl} target="_blank" rel="noreferrer">BOSS 二次核验 ↗</a></div>
                           </article>
                         ))}
                       </div>
@@ -910,7 +911,7 @@ export function ResumeWorkbench() {
                   );
                 })}
                 {!filteredBossJobs.length && <div className="market-empty"><h3>没有符合当前筛选的岗位</h3><p>放宽城市、方向或投递级别后再查看。</p></div>}
-                <div className="market-disclaimer boss-disclaimer"><strong>BOSS 海投说明</strong><p>{bossMarketMeta.note} 本页只做筛选与投递辅助，不会自动向招聘方发送简历或消息。</p></div>
+                <div className="market-disclaimer boss-disclaimer"><strong>岗位状态与“胜率”说明</strong><p>{bossMarketMeta.note} 本页只做筛选与投递辅助，不会自动向招聘方发送简历或消息。</p></div>
               </div>
             )}
 
