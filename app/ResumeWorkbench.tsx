@@ -869,7 +869,7 @@ export function ResumeWorkbench() {
               <div className="boss-market-panel">
                 <div className="boss-market-intro">
                   <div><span>BOSS DIRECT · DAILY INTERNSHIP</span><h3>只看日常实习的高胜率岗位池</h3><p>不限制岗位名称，以你的证据覆盖为核心筛选：AUMOVIO 对应项目管理、生产与供应链，适趣 AI 和一知智能对应运营、数据支持与流程岗位。已排除明显正式岗、高年限岗和仅限 2026/2027 届的岗位。</p></div>
-                  <div><strong>{bossMarketMeta.highFit}</strong><small>高胜率匹配</small><strong>{bossMarketMeta.recent}</strong><small>近30天公开</small></div>
+                  <div><strong>{bossMarketMeta.highFit}</strong><small>高胜率匹配</small><strong>{bossMarketMeta.recent}</strong><small>职位详情直链</small></div>
                 </div>
 
                 <div className="market-filters boss-filters">
@@ -903,7 +903,7 @@ export function ResumeWorkbench() {
                             <div className="market-reason"><strong>为什么值得投</strong><p>{job.reason}</p></div>
                             <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
                             <p className="boss-gap"><strong>投前动作：</strong>{job.gap}</p>
-                            <div className="market-card-footer"><small>{job.availability} · 核验 {bossMarketMeta.sourceDate}</small><a href={job.bossUrl} target="_blank" rel="noreferrer">BOSS 二次核验 ↗</a></div>
+                            <div className="market-card-footer"><small>{job.availability} · 核验 {bossMarketMeta.sourceDate}</small><a href={job.bossUrl} target="_blank" rel="noreferrer">打开职位详情 ↗</a></div>
                           </article>
                         ))}
                       </div>
