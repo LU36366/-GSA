@@ -12,6 +12,14 @@ import {
 import { jdFileAccept, readJDFiles, type JDReadProgress } from "./jd-file-reader";
 import { marketJobs, marketMethodology, marketTierMeta, type MarketIndustry, type MarketTier } from "./market-data";
 import { bossMarketJobs, bossMarketMeta, type BossPriority, type BossTrack } from "./boss-market-data";
+import {
+  opportunityJobs,
+  opportunityMarketMeta,
+  type CompanyFocus,
+  type OpportunityDirection,
+  type OpportunityPriority,
+  type RecruitmentNature,
+} from "./opportunity-market-data";
 
 type View = "workbench" | "knowledge" | "files" | "market";
 
@@ -83,11 +91,16 @@ export function ResumeWorkbench() {
   const [marketRegion, setMarketRegion] = useState("all");
   const [marketRole, setMarketRole] = useState("all");
   const [marketQuery, setMarketQuery] = useState("");
-  const [marketSource, setMarketSource] = useState<"campus" | "boss">("campus");
+  const [marketSource, setMarketSource] = useState<"opportunity" | "campus" | "boss">("opportunity");
   const [bossPriority, setBossPriority] = useState<BossPriority | "all">("all");
   const [bossTrack, setBossTrack] = useState<BossTrack | "all">("all");
   const [bossCity, setBossCity] = useState("all");
   const [bossQuery, setBossQuery] = useState("");
+  const [opportunityRecruitment, setOpportunityRecruitment] = useState<RecruitmentNature | "all">("all");
+  const [opportunityPriority, setOpportunityPriority] = useState<OpportunityPriority | "all">("all");
+  const [opportunityDirection, setOpportunityDirection] = useState<OpportunityDirection | "all">("all");
+  const [opportunityFocus, setOpportunityFocus] = useState<CompanyFocus | "all">("all");
+  const [opportunityQuery, setOpportunityQuery] = useState("");
   const folderInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const jdFileInputRef = useRef<HTMLInputElement>(null);
@@ -143,6 +156,15 @@ export function ResumeWorkbench() {
     const haystack = normalize([job.company, job.role, job.city, job.track, job.reason, job.evidence.join(" ")].join(" "));
     return haystack.includes(normalize(bossQuery));
   }).sort((a, b) => b.fitScore - a.fitScore), [bossPriority, bossTrack, bossCity, bossQuery]);
+
+  const filteredOpportunityJobs = useMemo(() => opportunityJobs.filter((job) => {
+    if (opportunityRecruitment !== "all" && job.recruitment !== opportunityRecruitment) return false;
+    if (opportunityPriority !== "all" && job.priority !== opportunityPriority) return false;
+    if (opportunityDirection !== "all" && job.direction !== opportunityDirection) return false;
+    if (opportunityFocus !== "all" && job.companyFocus !== opportunityFocus) return false;
+    const haystack = normalize([job.company, job.role, job.location, job.industry, job.direction, job.reason].join(" "));
+    return haystack.includes(normalize(opportunityQuery));
+  }).sort((a, b) => b.fitScore - a.fitScore), [opportunityRecruitment, opportunityPriority, opportunityDirection, opportunityFocus, opportunityQuery]);
 
   function loadSample(nextRole: RoleId) {
     setRole(nextRole);
@@ -773,18 +795,21 @@ export function ResumeWorkbench() {
           <section className="market-section">
             <div className="market-hero">
               <div>
-                <span className="step">JOB MARKET · 2027 CAMPUS</span>
+                <span className="step">JOB MARKET · 2028 MASTER</span>
                 <h2>求职市场</h2>
-                <p>基于两份校招/内推表与当前经历知识库，从 {marketMethodology.sampleCount.toLocaleString()} 条记录中筛选 {marketMethodology.selectedCount} 个互联网与制造业岗位方向。只保留“最适合匹配、需要海投、保底”三类。</p>
+                <p>以统计学硕士、汽车项目管理与数据化运营能力为核心，从 {opportunityMarketMeta.sourceCount.toLocaleString()} 条校招与内推记录中精选 {opportunityMarketMeta.total} 个岗位族。当前主投日常实习，并跟踪转正实习与校招机会。</p>
               </div>
               <div className="market-score-note">
                 <strong>评分逻辑</strong>
-                <p>{marketMethodology.scoreNote}</p>
-                <small>岗位更新时间截至 {marketMethodology.sourceDate}</small>
+                <p>岗位相关性优先于企业名气：制造业 PM/PMO、采购供应链、生产质量计划和业务运营优先；数据技能作为流程、判断与协同工具。</p>
+                <small>岗位池更新至 {opportunityMarketMeta.sourceDate}</small>
               </div>
             </div>
 
-            <div className="market-source-tabs" aria-label="岗位来源">
+            <div className="market-source-tabs three" aria-label="岗位来源">
+              <button type="button" className={marketSource === "opportunity" ? "active opportunity" : "opportunity"} onClick={() => setMarketSource("opportunity")}>
+                <span>个人岗位池</span><strong>{opportunityMarketMeta.total}</strong><small>日常实习 / 转正实习 / 校招</small>
+              </button>
               <button type="button" className={marketSource === "campus" ? "active" : ""} onClick={() => setMarketSource("campus")}>
                 <span>校招精选</span><strong>{marketJobs.length}</strong><small>校招表与官方投递入口</small>
               </button>
@@ -792,6 +817,53 @@ export function ResumeWorkbench() {
                 <span>BOSS 海投</span><strong>{bossMarketMeta.total}</strong><small>制造业 PM / PMO 岗位池</small>
               </button>
             </div>
+
+            {marketSource === "opportunity" && (
+              <div className="opportunity-market-panel">
+                <div className="candidate-positioning">
+                  <div><span>YOUR POSITIONING</span><h3>统计学硕士 × 制造业业务项目</h3><p>不把你限制在纯数分岗位：优先选择能够使用数据做进度、成本、质量、供应和运营判断的 PM、采购、供应链、生产计划、质量项目及业务运营岗位。</p></div>
+                  <div className="candidate-status"><strong>2028.06</strong><small>预计毕业</small><b>日常实习主投</b></div>
+                </div>
+
+                <div className="recruitment-overview">
+                  {(["日常实习", "转正实习", "校招/秋招"] as RecruitmentNature[]).map((nature, index) => {
+                    const count = opportunityJobs.filter((job) => job.recruitment === nature).length;
+                    const note = nature === "日常实习" ? "当前重点投递；优先确认到岗周期" : nature === "转正实习" ? "确认是否接受2028届及留用批次" : "2027岗位主要用于市场跟踪";
+                    return <button type="button" className={opportunityRecruitment === nature ? "active" : ""} key={nature} onClick={() => setOpportunityRecruitment(opportunityRecruitment === nature ? "all" : nature)}><span>0{index + 1}</span><div><strong>{nature}</strong><small>{note}</small></div><b>{count}</b></button>;
+                  })}
+                </div>
+
+                <div className="market-filters opportunity-filters">
+                  <label>搜索公司/城市<input value={opportunityQuery} onChange={(event) => setOpportunityQuery(event.target.value)} placeholder="例如：上海、汽车、采购" /></label>
+                  <label>岗位方向<select value={opportunityDirection} onChange={(event) => setOpportunityDirection(event.target.value as OpportunityDirection | "all")}><option value="all">全部方向</option><option value="项目管理/PMO">项目管理/PMO</option><option value="采购/供应链">采购/供应链</option><option value="生产/质量/计划">生产/质量/计划</option><option value="业务/产品运营">业务/产品运营</option><option value="经营/数据支持">经营/数据支持</option></select></label>
+                  <label>企业机会<select value={opportunityFocus} onChange={(event) => setOpportunityFocus(event.target.value as CompanyFocus | "all")}><option value="all">全部企业</option><option value="头部平台">头部平台</option><option value="成长制造">成长制造</option><option value="中小机会">中小机会</option></select></label>
+                  <label>投递优先级<select value={opportunityPriority} onChange={(event) => setOpportunityPriority(event.target.value as OpportunityPriority | "all")}><option value="all">全部优先级</option><option value="P0 精准投递">P0 精准投递</option><option value="P1 重点海投">P1 重点海投</option><option value="P2 补量/观察">P2 补量/观察</option></select></label>
+                  <button type="button" onClick={() => { setOpportunityRecruitment("all"); setOpportunityPriority("all"); setOpportunityDirection("all"); setOpportunityFocus("all"); setOpportunityQuery(""); }}>重置</button>
+                </div>
+
+                <div className="market-result-line"><p>当前显示 <strong>{filteredOpportunityJobs.length}</strong> / {opportunityMarketMeta.total} 个岗位族</p><span>成长制造与中小机会共 {opportunityJobs.filter((job) => job.companyFocus !== "头部平台").length} 个 · 按适配度排序</span></div>
+
+                {(["P0 精准投递", "P1 重点海投", "P2 补量/观察"] as OpportunityPriority[]).map((priority) => {
+                  const jobs = filteredOpportunityJobs.filter((job) => job.priority === priority);
+                  if (!jobs.length) return null;
+                  const detail = priority === "P0 精准投递" ? "优先逐个改简历并尽快投递" : priority === "P1 重点海投" ? "能力可迁移，建议批量投递并根据反馈迭代" : "补充样本或跟踪未来批次，注意毕业年份限制";
+                  return <section className={`opportunity-priority-section priority-${priority.slice(1,2)}`} key={priority}>
+                    <div className="market-tier-heading"><span>{priority.slice(0,2)}</span><div><h3>{priority}</h3><p>{detail}</p></div><b>{jobs.length} 个</b></div>
+                    <div className="opportunity-job-list">
+                      {jobs.map((job) => <article className="opportunity-job-row" key={job.id}>
+                        <div className="opportunity-score"><strong>{job.fitScore}</strong><small>适配度</small></div>
+                        <div className="opportunity-company"><div><span>{job.recruitment}</span><em>{job.companyFocus}</em></div><h3>{job.company}</h3><p>{job.role}</p></div>
+                        <div className="opportunity-meta"><span>{job.direction}</span><p>地点 · {job.location}</p><small>{job.graduationRisk}</small></div>
+                        <div className="opportunity-match"><p>{job.reason}</p><div>{job.evidence.map((item) => <span key={item}>{item}</span>)}</div></div>
+                        <div className="opportunity-action"><small>{job.source}<br />更新 {job.updated}</small><a href={job.applyUrl} target="_blank" rel="noreferrer">查看岗位 ↗</a></div>
+                      </article>)}
+                    </div>
+                  </section>;
+                })}
+                {!filteredOpportunityJobs.length && <div className="market-empty"><h3>没有符合当前筛选的岗位</h3><p>放宽招聘类型、企业机会或投递优先级后再查看。</p></div>}
+                <div className="market-disclaimer opportunity-disclaimer"><strong>毕业年份与岗位状态说明</strong><p>{opportunityMarketMeta.note}</p></div>
+              </div>
+            )}
 
             {marketSource === "boss" && (
               <div className="boss-market-panel">

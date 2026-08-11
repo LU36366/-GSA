@@ -295,10 +295,12 @@ textarea.batch-jd-textarea { min-height: 170px; }
 .market-score-note p { margin: 8px 0 !important; color: rgba(255,255,255,.72) !important; font-size: 10px !important; line-height: 1.65 !important; }
 .market-score-note small { color: rgba(255,255,255,.45); font-size: 9px; }
 .market-source-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+.market-source-tabs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .market-source-tabs button { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; align-items: center; padding: 16px 18px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,254,250,.78); color: var(--ink); text-align: left; cursor: pointer; transition: .2s ease; }
 .market-source-tabs button:hover, .market-source-tabs button.active { border-color: var(--green); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(28,54,44,.08); }
 .market-source-tabs button.active { background: var(--green); color: #fff; }
 .market-source-tabs button.active.boss { background: #9c4d2f; border-color: #9c4d2f; }
+.market-source-tabs button.active.opportunity { background: #315d4d; border-color: #315d4d; }
 .market-source-tabs span { font-size: 13px; font-weight: 800; }
 .market-source-tabs strong { grid-row: 1 / 3; grid-column: 2; font: 500 30px/1 Georgia, serif; }
 .market-source-tabs small { color: var(--muted); font-size: 9px; }
@@ -319,6 +321,53 @@ textarea.batch-jd-textarea { min-height: 170px; }
 .boss-salary { margin: 10px 0 0; color: #9c4d2f; font: 700 16px/1.2 ui-monospace, monospace; }
 .boss-job-card .market-metrics b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .boss-disclaimer { border-left-color: #9c4d2f; }
+.opportunity-market-panel { animation: rise .28s ease both; }
+.candidate-positioning { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; padding: 24px; border-radius: 15px; background: linear-gradient(120deg, #e6efd9, #f6ecd9); }
+.candidate-positioning > div:first-child > span { color: var(--green-2); font: 800 9px ui-monospace, monospace; letter-spacing: .1em; }
+.candidate-positioning h3 { margin: 6px 0 8px; font: 500 25px/1.2 Georgia, "Noto Serif SC", serif; }
+.candidate-positioning p { max-width: 760px; margin: 0; color: #526057; font-size: 10px; line-height: 1.75; }
+.candidate-status { min-width: 150px; padding: 17px; border: 1px solid rgba(28,72,57,.14); border-radius: 12px; background: rgba(255,255,255,.52); text-align: center; }
+.candidate-status strong, .candidate-status small, .candidate-status b { display: block; }
+.candidate-status strong { color: var(--green); font: 500 26px Georgia, serif; }
+.candidate-status small { margin: 3px 0 10px; color: var(--muted); font-size: 8px; }
+.candidate-status b { padding: 6px; border-radius: 7px; background: var(--green); color: #fff; font-size: 9px; }
+.recruitment-overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+.recruitment-overview button { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,254,250,.8); text-align: left; cursor: pointer; }
+.recruitment-overview button.active { border-color: var(--green); background: #eef4e8; box-shadow: 0 8px 22px rgba(28,54,44,.08); }
+.recruitment-overview button > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #e2ead8; color: var(--green); font: 700 10px ui-monospace, monospace; }
+.recruitment-overview strong, .recruitment-overview small { display: block; }
+.recruitment-overview strong { font-size: 11px; }
+.recruitment-overview small { margin-top: 3px; color: var(--muted); font-size: 8px; }
+.recruitment-overview b { color: var(--orange); font: 500 22px Georgia, serif; }
+.opportunity-filters { grid-template-columns: minmax(210px, 1.3fr) repeat(3, minmax(135px, .75fr)) auto; }
+.opportunity-priority-section { margin-top: 27px; }
+.opportunity-priority-section .market-tier-heading > span { background: #dfeeca; color: #31502b; font-size: 12px; }
+.opportunity-priority-section.priority-1 .market-tier-heading > span { background: #f2d7c7; color: #85482f; }
+.opportunity-priority-section.priority-2 .market-tier-heading > span { background: #e4e7e2; color: #59645d; }
+.opportunity-job-list { display: grid; gap: 8px; margin-top: 12px; }
+.opportunity-job-row { display: grid; grid-template-columns: 64px minmax(150px,.75fr) minmax(150px,.75fr) minmax(280px,1.5fr) 105px; gap: 15px; align-items: center; padding: 14px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); transition: .18s ease; }
+.opportunity-job-row:hover { border-color: #bbc9bd; transform: translateY(-1px); box-shadow: 0 10px 26px rgba(25,52,42,.05); }
+.opportunity-score { text-align: center; }
+.opportunity-score strong, .opportunity-score small { display: block; }
+.opportunity-score strong { color: var(--orange); font: 500 26px/1 Georgia, serif; }
+.opportunity-score small { margin-top: 3px; color: var(--muted); font-size: 7px; }
+.opportunity-company { min-width: 0; }
+.opportunity-company > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.opportunity-company span, .opportunity-company em, .opportunity-meta > span { padding: 3px 6px; border-radius: 999px; background: #e9efdf; color: var(--green-2); font-size: 7px; font-style: normal; }
+.opportunity-company em { background: #f2e3d8; color: #88583c; }
+.opportunity-company h3 { margin: 7px 0 3px; overflow: hidden; font: 600 14px/1.25 Georgia, "Noto Serif SC", serif; text-overflow: ellipsis; white-space: nowrap; }
+.opportunity-company p { margin: 0; color: var(--green-2); font-size: 9px; font-weight: 700; line-height: 1.4; }
+.opportunity-meta > span { display: inline-block; background: #edf0e8; }
+.opportunity-meta p { margin: 7px 0 4px; color: #526057; font-size: 8px; line-height: 1.45; }
+.opportunity-meta small { display: block; color: #a05a3d; font-size: 7px; line-height: 1.4; }
+.opportunity-match { min-width: 0; padding-left: 14px; border-left: 1px solid var(--line); }
+.opportunity-match > p { margin: 0 0 7px; color: #536057; font-size: 8px; line-height: 1.55; }
+.opportunity-match > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.opportunity-match span { padding: 3px 5px; border: 1px solid #dfe3da; border-radius: 5px; color: var(--muted); font-size: 7px; }
+.opportunity-action { display: grid; justify-items: end; gap: 8px; text-align: right; }
+.opportunity-action small { color: #929a94; font-size: 7px; line-height: 1.5; }
+.opportunity-action a { padding: 7px 9px; border-radius: 7px; background: var(--green); color: #fff; font-size: 8px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.opportunity-disclaimer { border-left-color: var(--green-2); background: #edf2e6; }
 .market-tier-overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin: 18px 0; }
 .market-tier-overview button { display: grid; grid-template-columns: 42px 1fr; gap: 11px; align-items: center; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255,254,250,.8); text-align: left; cursor: pointer; transition: .2s ease; }
 .market-tier-overview button:hover, .market-tier-overview button.active { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(28,54,44,.08); }
@@ -397,6 +446,9 @@ textarea.batch-jd-textarea { min-height: 170px; }
   .market-job-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .market-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .market-filters label:first-child { grid-column: 1 / -1; }
+  .opportunity-job-row { grid-template-columns: 55px minmax(160px,1fr) minmax(160px,1fr); }
+  .opportunity-match { grid-column: 2 / 4; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+  .opportunity-action { grid-column: 3; grid-row: 2; }
 }
 
 @media (max-width: 720px) {
@@ -438,8 +490,13 @@ textarea.batch-jd-textarea { min-height: 170px; }
   .export-button { margin-top: 14px; }
   .file-row { grid-template-columns: 34px 1fr 28px; }
   .file-row em { display: none; }
-  .market-hero, .market-source-tabs, .boss-market-intro, .market-tier-overview, .market-job-grid, .market-filters { grid-template-columns: 1fr; }
+  .market-hero, .market-source-tabs, .market-source-tabs.three, .candidate-positioning, .recruitment-overview, .boss-market-intro, .market-tier-overview, .market-job-grid, .market-filters { grid-template-columns: 1fr; }
   .boss-market-intro > div:last-child { grid-template-columns: auto 1fr; }
+  .candidate-status { min-width: 0; }
+  .opportunity-job-row { grid-template-columns: 48px 1fr; gap: 10px; }
+  .opportunity-meta, .opportunity-match, .opportunity-action { grid-column: 2; }
+  .opportunity-match { padding-top: 10px; }
+  .opportunity-action { grid-row: auto; justify-items: start; text-align: left; }
   .market-filters label:first-child { grid-column: auto; }
   .market-tier-heading { grid-template-columns: 42px 1fr; }
   .market-tier-heading > b { display: none; }
