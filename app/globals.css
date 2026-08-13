@@ -234,6 +234,9 @@ textarea.batch-jd-textarea { min-height: 170px; }
 .result-summary h2 { margin: 5px 0 5px; font: 500 24px/1.2 Georgia, "Noto Serif SC", serif; }
 .result-summary p { margin: 0; color: var(--muted); font-size: 11px; }
 .export-button { flex: 0 0 auto; background: var(--orange); border-color: var(--orange); }
+.export-button.secondary { background: transparent; color: var(--green); border-color: var(--green); }
+.result-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.library-message { margin: 14px 0; padding: 11px 13px; border-left: 3px solid var(--green-2); border-radius: 4px; background: #edf4e7; color: #315044; font-size: 10px; }
 .import-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
 .import-card { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; transition: .2s ease; }
 .import-card.excluded { opacity: .48; filter: grayscale(.5); }
@@ -255,12 +258,26 @@ textarea.batch-jd-textarea { min-height: 170px; }
 .extracted-bullets h4 { margin: 0 0 7px; font-size: 10px; }
 .extracted-bullets ul { margin: 0; padding-left: 17px; }
 .extracted-bullets li { margin: 5px 0; color: #4d5952; font-size: 10px; line-height: 1.55; }
+.candidate-entry-list { display: grid; gap: 10px; margin-top: 14px; }
+.candidate-entry-list > h4 { margin: 0; font-size: 11px; }
+.candidate-entry { display: grid; gap: 8px; padding: 12px; border: 1px solid #d9ddd5; border-radius: 10px; background: #fffdf8; }
+.candidate-entry.excluded { opacity: .48; }
+.candidate-entry label { color: var(--muted); font-size: 9px; font-weight: 700; }
+.candidate-entry input:not([type="checkbox"]), .candidate-entry textarea { width: 100%; margin-top: 4px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font: 10px/1.55 inherit; resize: vertical; }
+.candidate-entry textarea { min-height: 66px; }
+.candidate-entry .entry-toggle { display: flex; align-items: center; gap: 6px; color: var(--green); cursor: pointer; }
+.entry-audit { display: flex; flex-wrap: wrap; gap: 5px; }
+.entry-audit span { padding: 4px 6px; border-radius: 999px; background: #f0eee7; color: #6b716d; font-size: 8px; }
 .import-card details { margin: 12px 0; }
 .import-card summary { color: var(--green-2); font-size: 10px; cursor: pointer; }
 .import-card details ul { max-height: 110px; overflow: auto; margin: 8px 0 0; padding-left: 18px; color: var(--muted); font: 9px/1.55 ui-monospace, monospace; }
 .knowledge-toolbar { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 20px; }
 .knowledge-toolbar p { margin: 0; color: var(--muted); font-size: 13px; }
 .knowledge-toolbar input { width: min(360px, 42vw); padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: var(--white); font-size: 12px; }
+.knowledge-tools { display: flex; align-items: center; gap: 6px; }
+.knowledge-tools button, .remove-story { padding: 9px 11px; border: 1px solid var(--green); border-radius: 8px; background: transparent; color: var(--green); font-size: 9px; font-weight: 800; cursor: pointer; }
+.knowledge-tools button:disabled { opacity: .4; cursor: default; }
+.remove-story { position: relative; margin-top: 14px; border-color: #c98b76; color: #984d35; }
 .knowledge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .knowledge-card { position: relative; overflow: hidden; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
 .card-number { position: absolute; right: -3px; top: -17px; color: #eef0e7; font: 500 86px/1 Georgia, serif; }
@@ -489,7 +506,10 @@ textarea.batch-jd-textarea { min-height: 170px; }
   .archive-copy, .upload-zone { padding: 20px; }
   .upload-actions { width: 100%; display: grid; grid-template-columns: 1fr; }
   .result-summary { display: block; }
-  .export-button { margin-top: 14px; }
+  .result-actions { justify-content: stretch; margin-top: 14px; }
+  .result-actions .export-button { flex: 1; margin: 0; }
+  .knowledge-tools { display: grid; grid-template-columns: 1fr auto auto; margin-top: 14px; }
+  .knowledge-toolbar .knowledge-tools input { width: 100%; margin: 0; }
   .file-row { grid-template-columns: 34px 1fr 28px; }
   .file-row em { display: none; }
   .market-hero, .market-source-tabs, .market-source-tabs.three, .candidate-positioning, .recruitment-overview, .boss-market-intro, .market-tier-overview, .market-job-grid, .market-filters { grid-template-columns: 1fr; }

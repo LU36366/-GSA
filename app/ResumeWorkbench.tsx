@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState, type ChangeEvent, type DragEvent, type InputHTMLAttributes } from "react";
-import { downloads, roleProfiles, stories, type RoleId } from "./data";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type InputHTMLAttributes } from "react";
+import { downloads, roleProfiles, stories, type RoleId, type Story } from "./data";
 import { classifyInternshipFiles, type ImportedInternship } from "./file-import";
+import { loadLocalStories, saveLocalStories } from "./knowledge-storage";
 import {
   analyzeJDBatch,
   formatBatchAnalysis,
@@ -83,6 +84,9 @@ export function ResumeWorkbench() {
   const [useStrongClaims, setUseStrongClaims] = useState(true);
   const [query, setQuery] = useState("");
   const [importedInternships, setImportedInternships] = useState<ImportedInternship[]>([]);
+  const [localStories, setLocalStories] = useState<Story[]>([]);
+  const [libraryMessage, setLibraryMessage] = useState("");
+  const [libraryReady, setLibraryReady] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const [importError, setImportError] = useState("");
   const [dragActive, setDragActive] = useState(false);
@@ -105,13 +109,25 @@ export function ResumeWorkbench() {
   const documentInputRef = useRef<HTMLInputElement>(null);
   const jdFileInputRef = useRef<HTMLInputElement>(null);
   const singleJDFileInputRef = useRef<HTMLInputElement>(null);
+  const knowledgeFileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void loadLocalStories().then((items) => setLocalStories(items)).finally(() => setLibraryReady(true));
+  }, []);
+
+  useEffect(() => {
+    if (!libraryReady) return;
+    void saveLocalStories(localStories);
+  }, [localStories, libraryReady]);
+
+  const allStories = useMemo(() => [...stories, ...localStories], [localStories]);
 
   const analysis = useMemo(() => analyzeJD(jd, role), [jd, role]);
   const batchAnalysis = useMemo(() => analyzeJDBatch(jdEntries, role), [jdEntries, role]);
   const activeJDText = jdMode === "batch" ? jdEntries.map((entry) => entry.text).join("\n") : jd;
   const selectedStories = useMemo(() => {
     const text = normalize(activeJDText);
-    return stories
+    return allStories
       .filter((story) => story.roles.includes(role))
       .map((story) => ({
         story,
@@ -123,7 +139,7 @@ export function ResumeWorkbench() {
       .sort((a, b) => b.relevance - a.relevance)
       .slice(0, 4)
       .map(({ story }) => story);
-  }, [activeJDText, role]);
+  }, [activeJDText, role, allStories]);
 
   const generatedDraft = selectedStories
     .map(
@@ -133,7 +149,7 @@ export function ResumeWorkbench() {
     .join("\n\n");
   const copyText = jdMode === "batch" ? formatBatchAnalysis(batchAnalysis, jdEntries.length) : generatedDraft;
 
-  const filteredStories = stories.filter((story) => {
+  const filteredStories = allStories.filter((story) => {
     const haystack = normalize(
       [story.company, story.title, story.tags.join(" "), story.action, story.result].join(" "),
     );
@@ -291,6 +307,77 @@ export function ResumeWorkbench() {
 
   function toggleImported(id: string) {
     setImportedInternships((items) => items.map((item) => (item.id === id ? { ...item, included: !item.included } : item)));
+  }
+
+  function toggleEntry(internshipId: string, entryId: string) {
+    setImportedInternships((items) => items.map((item) => item.id !== internshipId ? item : {
+      ...item,
+      entries: item.entries.map((entry) => entry.id === entryId ? { ...entry, included: !entry.included } : entry),
+    }));
+  }
+
+  function updateEntry(internshipId: string, entryId: string, field: "title" | "situation" | "action" | "result", value: string) {
+    setImportedInternships((items) => items.map((item) => item.id !== internshipId ? item : {
+      ...item,
+      entries: item.entries.map((entry) => entry.id === entryId ? { ...entry, [field]: value, ...(field === "result" ? { safeResult: value } : {}) } : entry),
+    }));
+  }
+
+  function confirmToKnowledgeLibrary() {
+    const confirmed = importedInternships.flatMap((internship) => internship.included
+      ? internship.entries.filter((entry) => entry.included).map((entry): Story => ({
+        id: `LOCAL-${crypto.randomUUID()}`,
+        company: internship.company,
+        role: internship.role,
+        period: internship.period,
+        title: entry.title,
+        situation: entry.situation,
+        action: entry.action,
+        result: entry.result,
+        safeResult: entry.safeResult,
+        roles: entry.tags.some((tag) => /项目|供应链|流程|协同/.test(tag)) ? ["pm", "data"] : ["data", "pm"],
+        tags: [...new Set([...internship.tags, ...entry.tags])],
+        status: "用户确认",
+      }))
+      : []);
+    if (!confirmed.length) {
+      setLibraryMessage("请至少勾选一个候选经历条目。 ");
+      return;
+    }
+    setLocalStories((items) => {
+      const signatures = new Set(items.map((item) => normalize(`${item.company}${item.title}${item.action}`)));
+      return [...items, ...confirmed.filter((item) => !signatures.has(normalize(`${item.company}${item.title}${item.action}`)))];
+    });
+    setLibraryMessage(`已确认 ${confirmed.length} 条经历；已保存到本设备并参与 JD 匹配。`);
+  }
+
+  function removeLocalStory(id: string) {
+    setLocalStories((items) => items.filter((item) => item.id !== id));
+    setLibraryMessage("已从本地正式经历库删除。 ");
+  }
+
+  function exportKnowledgeLibrary() {
+    const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), stories: localStories }, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "resume-os-local-knowledge-library.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importKnowledgeLibrary(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as { stories?: Story[] };
+      if (!Array.isArray(parsed.stories)) throw new Error("invalid");
+      setLocalStories(parsed.stories.filter((item) => item.id && item.company && item.title));
+      setLibraryMessage(`已导入 ${parsed.stories.length} 条本地经历。`);
+    } catch {
+      setLibraryMessage("导入失败：请选择由本网站导出的经历库 JSON。 ");
+    }
   }
 
   function downloadImportResult() {
@@ -709,10 +796,11 @@ export function ResumeWorkbench() {
                   <div>
                     <span className="step">AUTO CLASSIFICATION RESULT</span>
                     <h2>识别出 {importedInternships.length} 段实习经历</h2>
-                    <p>请检查公司、岗位和时间；勾选的经历可导出为知识库 JSON，继续用于 JD 定制。</p>
+                    <p>请检查公司、岗位、时间及每个 STAR 条目；确认后会保存到本设备，并立即参与 JD 定制。</p>
                   </div>
-                  <button className="export-button" type="button" onClick={downloadImportResult}>导出整理结果 ↓</button>
+                  <div className="result-actions"><button className="export-button" type="button" onClick={confirmToKnowledgeLibrary}>确认并写入经历库 →</button><button className="export-button secondary" type="button" onClick={downloadImportResult}>导出候选 JSON ↓</button></div>
                 </div>
+                {libraryMessage && <div className="library-message">{libraryMessage}</div>}
                 <div className="import-card-grid">
                   {importedInternships.map((item, index) => (
                     <article className={item.included ? "import-card" : "import-card excluded"} key={item.id}>
@@ -733,6 +821,17 @@ export function ResumeWorkbench() {
                         <h4>提取的职责与成果</h4>
                         <ul>{item.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>
                       </div>
+                      <div className="candidate-entry-list">
+                        <h4>自动拆分的经历条目 · {item.entries.length}</h4>
+                        {item.entries.map((entry) => <article className={entry.included ? "candidate-entry" : "candidate-entry excluded"} key={entry.id}>
+                          <label className="entry-toggle"><input type="checkbox" checked={entry.included} onChange={() => toggleEntry(item.id, entry.id)} />写入正式经历库</label>
+                          <label>项目 / 经历标题<input value={entry.title} onChange={(event) => updateEntry(item.id, entry.id, "title", event.target.value)} /></label>
+                          <label>情境与任务<textarea value={entry.situation} onChange={(event) => updateEntry(item.id, entry.id, "situation", event.target.value)} /></label>
+                          <label>关键行动<textarea value={entry.action} onChange={(event) => updateEntry(item.id, entry.id, "action", event.target.value)} /></label>
+                          <label>成果与业务意义<textarea value={entry.result} onChange={(event) => updateEntry(item.id, entry.id, "result", event.target.value)} /></label>
+                          <div className="entry-audit"><span>核验状态 · {entry.evidenceStatus}</span><span>个人归属 · {entry.ownership}</span><span>来源 · {entry.sourceFiles.length} 个文件</span></div>
+                        </article>)}
+                      </div>
                       <details>
                         <summary>查看来源文件</summary>
                         <ul>{item.files.slice(0, 18).map((file) => <li key={file}>{file}</li>)}</ul>
@@ -745,9 +844,10 @@ export function ResumeWorkbench() {
             )}
 
             <div className="knowledge-toolbar">
-              <div><span className="step">CURRENT EVIDENCE LIBRARY</span><p>现有知识库：每条经历都保留场景、行动、结果与核验状态。</p></div>
-              <input aria-label="搜索经历" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索 SQL、供应链、A/B 实验……" />
+              <div><span className="step">CURRENT EVIDENCE LIBRARY</span><p>正式经历库：预置 {stories.length} 条，本设备新增 {localStories.length} 条；全部参与 JD 匹配。</p></div>
+              <div className="knowledge-tools"><input aria-label="搜索经历" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索 SQL、供应链、A/B 实验……" /><input ref={knowledgeFileInputRef} className="visually-hidden" type="file" accept=".json" onChange={importKnowledgeLibrary} /><button type="button" onClick={() => knowledgeFileInputRef.current?.click()}>导入</button><button type="button" onClick={exportKnowledgeLibrary} disabled={!localStories.length}>导出</button></div>
             </div>
+            {libraryMessage && <div className="library-message">{libraryMessage}</div>}
             <div className="knowledge-grid">
               {filteredStories.map((story, index) => (
                 <article className="knowledge-card" key={story.id}>
@@ -761,6 +861,7 @@ export function ResumeWorkbench() {
                     <p><b>R</b>{story.result}</p>
                   </div>
                   <div className="tag-list neutral">{story.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                  {story.id.startsWith("LOCAL-") && <button className="remove-story" type="button" onClick={() => removeLocalStory(story.id)}>从本地经历库删除</button>}
                 </article>
               ))}
             </div>
