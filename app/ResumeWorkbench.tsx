@@ -28,6 +28,10 @@ function normalize(value: string) {
   return value.toLowerCase().replace(/\s+/g, "");
 }
 
+function isLegacyAppenStory(story: Story) {
+  return /appen/i.test(story.company) && !story.id.startsWith("APPEN-");
+}
+
 function analyzeJD(jd: string, role: RoleId) {
   const profile = roleProfiles[role];
   const text = normalize(jd);
@@ -120,7 +124,13 @@ export function ResumeWorkbench() {
     void saveLocalStories(localStories);
   }, [localStories, libraryReady]);
 
-  const allStories = useMemo(() => [...stories, ...localStories], [localStories]);
+  // Appen 已整理为四条内置高质量经历。保留浏览器中的旧导入数据，
+  // 但不再把零散、重复的审计条目展示到正式经历库或用于 JD 选材。
+  const visibleLocalStories = useMemo(
+    () => localStories.filter((story) => !isLegacyAppenStory(story)),
+    [localStories],
+  );
+  const allStories = useMemo(() => [...stories, ...visibleLocalStories], [visibleLocalStories]);
 
   const analysis = useMemo(() => analyzeJD(jd, role), [jd, role]);
   const batchAnalysis = useMemo(() => analyzeJDBatch(jdEntries, role), [jdEntries, role]);
@@ -151,7 +161,7 @@ export function ResumeWorkbench() {
 
   const filteredStories = allStories.filter((story) => {
     const haystack = normalize(
-      [story.company, story.title, story.tags.join(" "), story.action, story.result].join(" "),
+      [story.company, story.title, story.tags.join(" "), story.situation, story.action, story.result, story.learning ?? ""].join(" "),
     );
     return haystack.includes(normalize(query));
   });
@@ -844,7 +854,7 @@ export function ResumeWorkbench() {
             )}
 
             <div className="knowledge-toolbar">
-              <div><span className="step">CURRENT EVIDENCE LIBRARY</span><p>正式经历库：预置 {stories.length} 条，本设备新增 {localStories.length} 条；全部参与 JD 匹配。</p></div>
+              <div><span className="step">CURRENT EVIDENCE LIBRARY</span><p>正式经历库：预置 {stories.length} 条，本设备新增 {visibleLocalStories.length} 条；Appen 已合并为 4 条岗位化经历，全部参与 JD 匹配。</p></div>
               <div className="knowledge-tools"><input aria-label="搜索经历" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索 SQL、供应链、A/B 实验……" /><input ref={knowledgeFileInputRef} className="visually-hidden" type="file" accept=".json" onChange={importKnowledgeLibrary} /><button type="button" onClick={() => knowledgeFileInputRef.current?.click()}>导入</button><button type="button" onClick={exportKnowledgeLibrary} disabled={!localStories.length}>导出</button></div>
             </div>
             {libraryMessage && <div className="library-message">{libraryMessage}</div>}
@@ -856,9 +866,10 @@ export function ResumeWorkbench() {
                   <h2>{story.title}</h2>
                   <p className="card-role">{story.role} · {story.period}</p>
                   <div className="star-lines">
-                    <p><b>S/T</b>{story.situation}</p>
-                    <p><b>A</b>{story.action}</p>
-                    <p><b>R</b>{story.result}</p>
+                    <p><b>业务场景</b>{story.situation}</p>
+                    <p><b>核心动作</b>{story.action}</p>
+                    <p><b>产出价值</b>{story.result}</p>
+                    {story.learning && <p><b>能力沉淀</b>{story.learning}</p>}
                   </div>
                   <div className="tag-list neutral">{story.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
                   {story.id.startsWith("LOCAL-") && <button className="remove-story" type="button" onClick={() => removeLocalStory(story.id)}>从本地经历库删除</button>}
