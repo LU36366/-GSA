@@ -32,6 +32,18 @@ import {
 import { jdFileAccept, readJDFiles, type JDReadProgress } from "./jd-file-reader";
 import { loadLocalStories, saveLocalStories } from "./knowledge-storage";
 import { marketJobs, marketMethodology, marketTierMeta, type MarketIndustry, type MarketTier } from "./market-data";
+import { MarketSyncToolbar, type ClosedFilterMode } from "./MarketSyncToolbar";
+import {
+  fetchInitialMarketFeed,
+  loadManualJobOverrides,
+  loadMarketApiConfig,
+  runLiveMarketApiSync,
+  saveManualJobOverrides,
+  type JobLivenessStatus,
+  type JobStatusRecord,
+  type MarketApiConfig,
+  type MarketLiveFeed,
+} from "./market-sync-client";
 import { OfferPipelinePanel } from "./OfferPipelinePanel";
 import {
   loadOfferPipeline,
@@ -177,7 +189,16 @@ export function ResumeWorkbench() {
   const [marketRegion, setMarketRegion] = useState("all");
   const [marketRole, setMarketRole] = useState("all");
   const [marketQuery, setMarketQuery] = useState("");
-  const [marketSource, setMarketSource] = useState<"opportunity" | "campus" | "boss">("opportunity");
+  const [marketSource, setMarketSource] = useState<"opportunity" | "campus" | "boss" | "announcements">("opportunity");
+  const [marketFeed, setMarketFeed] = useState<MarketLiveFeed | null>(null);
+  const [manualJobOverrides, setManualJobOverrides] = useState<Record<string, JobStatusRecord>>({});
+  const [closedFilter, setClosedFilter] = useState<ClosedFilterMode>("hide_closed");
+  const [apiConfig, setApiConfig] = useState<MarketApiConfig>(() => loadMarketApiConfig());
+  const [isSyncingMarket, setIsSyncingMarket] = useState(false);
+  const [syncProgress, setSyncProgress] = useState("");
+  const [syncResultMsg, setSyncResultMsg] = useState("");
+  const [annQuery, setAnnQuery] = useState("");
+  const [annTrack, setAnnTrack] = useState("all");
   const [bossPriority, setBossPriority] = useState<BossPriority | "all">("all");
   const [bossTrack, setBossTrack] = useState<BossTrack | "all">("all");
   const [bossCity, setBossCity] = useState("all");
@@ -218,6 +239,10 @@ export function ResumeWorkbench() {
 
     setApplications(loadOfferPipeline());
     setPipelineReady(true);
+    setManualJobOverrides(loadManualJobOverrides());
+    void fetchInitialMarketFeed().then((feed) => {
+      if (feed) setMarketFeed(feed);
+    });
     void loadLocalStories()
       .then((items) => setLocalStories(items))
       .finally(() => setLibraryReady(true));
@@ -371,10 +396,110 @@ export function ResumeWorkbench() {
     return haystack.includes(normalize(query));
   });
 
+  function getJobStatus(jobId: string): JobStatusRecord {
+    if (manualJobOverrides[jobId]) return manualJobOverrides[jobId];
+    if (marketFeed?.jobStatuses?.[jobId]) return marketFeed.jobStatuses[jobId];
+    return {
+      status: jobId.startsWith("boss-") ? "verify" : "open",
+      httpCode: 200,
+      checkedAt: marketFeed?.syncedAt ?? "",
+      note: jobId.startsWith("boss-") ? "BOSS直聘需登录态查看" : "默认在招",
+    };
+  }
+
+  function passesClosedFilter(jobId: string): boolean {
+    const st = getJobStatus(jobId).status;
+    if (closedFilter === "hide_closed") return st !== "closed";
+    if (closedFilter === "only_closed") return st === "closed";
+    return true;
+  }
+
+  function toggleManualClosed(jobId: string) {
+    const current = getJobStatus(jobId);
+    const nextStatus: JobLivenessStatus = current.status === "closed" ? "open" : "closed";
+    const updated: Record<string, JobStatusRecord> = {
+      ...manualJobOverrides,
+      [jobId]: {
+        status: nextStatus,
+        httpCode: 200,
+        checkedAt: new Date().toISOString(),
+        note: nextStatus === "closed" ? "你已手动标记该岗位关闭/停止投递" : "你已手动恢复该岗位为在招状态",
+        manual: true,
+      },
+    };
+    setManualJobOverrides(updated);
+    saveManualJobOverrides(updated);
+  }
+
+  async function handleTriggerMarketSync() {
+    setIsSyncingMarket(true);
+    setSyncResultMsg("");
+    setSyncProgress("正在连接求职市场检索 API……");
+    try {
+      const res = await runLiveMarketApiSync(apiConfig, marketFeed, setSyncProgress);
+      setMarketFeed(res.feed);
+      setSyncResultMsg(res.message);
+    } catch {
+      setSyncResultMsg("网络请求受限，已保留最近一次本地巡检快照。");
+    } finally {
+      setIsSyncingMarket(false);
+      setSyncProgress("");
+    }
+  }
+
+  const effectiveMarketCounts = useMemo(() => {
+    const allIds = [
+      ...opportunityJobs.map((j) => j.id),
+      ...marketJobs.map((j) => j.id),
+      ...bossMarketJobs.map((j) => j.id),
+    ];
+    let open = 0;
+    let closed = 0;
+    let verify = 0;
+    for (const id of allIds) {
+      const st = (manualJobOverrides[id] ?? marketFeed?.jobStatuses?.[id])?.status ?? (id.startsWith("boss-") ? "verify" : "open");
+      if (st === "closed") closed += 1;
+      else if (st === "verify") verify += 1;
+      else open += 1;
+    }
+    return {
+      open,
+      closed,
+      verify,
+      announcements: marketFeed?.newAnnouncements?.length ?? 0,
+    };
+  }, [manualJobOverrides, marketFeed]);
+
+  const filteredAnnouncements = useMemo(() => {
+    const list = marketFeed?.newAnnouncements ?? [];
+    return list.filter((item) => {
+      if (annTrack !== "all" && item.track !== annTrack) return false;
+      if (!annQuery.trim()) return true;
+      const hay = normalize(`${item.organization} ${item.title} ${item.track} ${item.reason} ${item.location}`);
+      return hay.includes(normalize(annQuery));
+    });
+  }, [marketFeed, annTrack, annQuery]);
+
+  function renderLivenessBadge(jobId: string) {
+    const rec = getJobStatus(jobId);
+    const label =
+      rec.status === "closed"
+        ? "🔴 已关闭/下线"
+        : rec.status === "verify"
+          ? "🟡 需登录核验"
+          : "🟢 入口有效";
+    return (
+      <span className={`liveness-pill lv-${rec.status}`} title={rec.note}>
+        {label}
+      </span>
+    );
+  }
+
   const filteredMarketJobs = useMemo(
     () =>
       marketJobs
         .filter((job) => {
+          if (!passesClosedFilter(job.id)) return false;
           if (marketTier !== "all" && job.tier !== marketTier) return false;
           if (marketIndustry !== "all" && job.industry !== marketIndustry) return false;
           if (marketRegion !== "all" && job.region !== marketRegion) return false;
@@ -383,13 +508,15 @@ export function ResumeWorkbench() {
           return haystack.includes(normalize(marketQuery));
         })
         .sort((a, b) => b.fitScore - a.fitScore),
-    [marketTier, marketIndustry, marketRegion, marketRole, marketQuery],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [marketTier, marketIndustry, marketRegion, marketRole, marketQuery, closedFilter, manualJobOverrides, marketFeed],
   );
 
   const filteredBossJobs = useMemo(
     () =>
       bossMarketJobs
         .filter((job) => {
+          if (!passesClosedFilter(job.id)) return false;
           if (bossPriority !== "all" && job.priority !== bossPriority) return false;
           if (bossTrack !== "all" && job.track !== bossTrack) return false;
           if (bossCity !== "all" && !job.city.startsWith(bossCity)) return false;
@@ -397,13 +524,15 @@ export function ResumeWorkbench() {
           return haystack.includes(normalize(bossQuery));
         })
         .sort((a, b) => b.fitScore - a.fitScore),
-    [bossPriority, bossTrack, bossCity, bossQuery],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bossPriority, bossTrack, bossCity, bossQuery, closedFilter, manualJobOverrides, marketFeed],
   );
 
   const filteredOpportunityJobs = useMemo(
     () =>
       opportunityJobs
         .filter((job) => {
+          if (!passesClosedFilter(job.id)) return false;
           if (opportunityRecruitment !== "all" && job.recruitment !== opportunityRecruitment) return false;
           if (opportunityPriority !== "all" && job.priority !== opportunityPriority) return false;
           if (opportunityDirection !== "all" && job.direction !== opportunityDirection) return false;
@@ -412,7 +541,8 @@ export function ResumeWorkbench() {
           return haystack.includes(normalize(opportunityQuery));
         })
         .sort((a, b) => b.fitScore - a.fitScore),
-    [opportunityRecruitment, opportunityPriority, opportunityDirection, opportunityFocus, opportunityQuery],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [opportunityRecruitment, opportunityPriority, opportunityDirection, opportunityFocus, opportunityQuery, closedFilter, manualJobOverrides, marketFeed],
   );
 
   function loadSample(nextRole: RoleId) {
@@ -1337,7 +1467,24 @@ export function ResumeWorkbench() {
               </div>
             </div>
 
-            <div className="market-source-tabs three" aria-label="岗位来源">
+            <MarketSyncToolbar
+              feed={marketFeed}
+              effectiveCounts={effectiveMarketCounts}
+              closedFilter={closedFilter}
+              onChangeClosedFilter={setClosedFilter}
+              apiConfig={apiConfig}
+              onChangeApiConfig={setApiConfig}
+              isSyncing={isSyncingMarket}
+              syncProgress={syncProgress}
+              syncResultMsg={syncResultMsg}
+              onTriggerSync={handleTriggerMarketSync}
+              onOpenAnnouncementsTab={() => setMarketSource("announcements")}
+            />
+
+            <div className="market-source-tabs four" aria-label="岗位来源">
+              <button type="button" className={marketSource === "announcements" ? "active announcements" : "announcements"} onClick={() => setMarketSource("announcements")}>
+                <span>📢 最新招聘公告</span><strong>{effectiveMarketCounts.announcements}</strong><small>每周五自动采集 + API实时检索</small>
+              </button>
               <button type="button" className={marketSource === "opportunity" ? "active opportunity" : "opportunity"} onClick={() => setMarketSource("opportunity")}>
                 <span>个人精选岗位池</span><strong>{opportunityMarketMeta.total}</strong><small>日常实习 / 转正实习 / 校招</small>
               </button>
@@ -1348,6 +1495,107 @@ export function ResumeWorkbench() {
                 <span>BOSS 高胜率实习</span><strong>{bossMarketMeta.total}</strong><small>按 JD 证据胜率排序直链</small>
               </button>
             </div>
+
+            {marketSource === "announcements" && (
+              <div className="announcements-panel">
+                <div className="market-filters ann-filters">
+                  <label>
+                    搜索企业 / 公告关键词
+                    <input
+                      value={annQuery}
+                      onChange={(e) => setAnnQuery(e.target.value)}
+                      placeholder="如：博世、比亚迪、校招、暑期实习、数据分析……"
+                    />
+                  </label>
+                  <label>
+                    匹配方向
+                    <select value={annTrack} onChange={(e) => setAnnTrack(e.target.value)}>
+                      <option value="all">全部方向</option>
+                      <option value="项目管理/PMO">项目管理/PMO</option>
+                      <option value="采购/供应链">采购/供应链</option>
+                      <option value="数据/经营分析">数据/经营分析</option>
+                      <option value="AI应用/数据产品">AI应用/数据产品</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAnnQuery("");
+                      setAnnTrack("all");
+                    }}
+                  >
+                    重置
+                  </button>
+                </div>
+
+                {filteredAnnouncements.length === 0 ? (
+                  <div className="market-empty">
+                    <h3>暂无匹配的招聘公告</h3>
+                    <p>可点击上方「立即接入 API 检索更新」按钮获取最新校招与实习情报。</p>
+                  </div>
+                ) : (
+                  <div className="market-job-grid">
+                    {filteredAnnouncements.map((ann) => {
+                      const inPipe = isJobInPipeline(ann.organization, ann.title);
+                      const mappedRole = inferRoleIdFromText(`${ann.track} ${ann.title}`);
+                      return (
+                        <article className="market-job-card ann-job-card" key={ann.id}>
+                          <div className="market-card-top">
+                            <div>
+                              <span className="new-ann-pill">🆕 {ann.category}</span>
+                              <em>{ann.track}</em>
+                            </div>
+                            <div className="market-fit-score">
+                              <strong>{ann.fitScore}</strong>
+                              <small>匹配度</small>
+                            </div>
+                          </div>
+                          <h3>{ann.organization}</h3>
+                          <p className="market-role">{ann.title}</p>
+                          <p className="market-location">覆盖地域 · {ann.location} ｜ 更新：{ann.publishedAt}</p>
+                          <div className="market-reason">
+                            <strong>检索摘要与投递价值</strong>
+                            <p>{ann.reason}</p>
+                          </div>
+                          <div className="market-evidence">
+                            {ann.evidence.map((ev) => (
+                              <span key={ev}>{ev}</span>
+                            ))}
+                          </div>
+                          <div className="market-card-footer">
+                            <small>{ann.source}</small>
+                            <div className="card-foot-btns">
+                              <button
+                                type="button"
+                                className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
+                                onClick={() =>
+                                  addMarketJobToPipeline({
+                                    company: ann.organization,
+                                    role: ann.title,
+                                    city: ann.location,
+                                    batch: "28届秋招提前批",
+                                    track: mappedRole,
+                                    priority: ann.fitScore >= 90 ? "P0" : "P1",
+                                    fitScore: ann.fitScore,
+                                    applyUrl: ann.url,
+                                    reason: ann.reason,
+                                  })
+                                }
+                              >
+                                {inPipe ? "✓ 已在看板" : "+ 加入看板"}
+                              </button>
+                              <a href={ann.url} target="_blank" rel="noreferrer">
+                                查看公告 ↗
+                              </a>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {marketSource === "opportunity" && (
               <div className="opportunity-market-panel">
@@ -1393,11 +1641,12 @@ export function ResumeWorkbench() {
                         {jobs.map((job) => {
                           const inPipe = isJobInPipeline(job.company, job.role);
                           const mappedRole = inferRoleIdFromText(`${job.direction} ${job.role}`);
+                          const isClosed = getJobStatus(job.id).status === "closed";
                           return (
-                            <article className="opportunity-job-row" key={job.id}>
+                            <article className={`opportunity-job-row ${isClosed ? "job-is-closed" : ""}`} key={job.id}>
                               <div className="opportunity-score"><strong>{job.fitScore}</strong><small>适配度</small></div>
                               <div className="opportunity-company">
-                                <div><span>{job.recruitment}</span><em>{job.companyFocus}</em></div>
+                                <div><span>{job.recruitment}</span><em>{job.companyFocus}</em>{renderLivenessBadge(job.id)}</div>
                                 <h3>{job.company}</h3>
                                 <p>{job.role}</p>
                               </div>
@@ -1411,25 +1660,35 @@ export function ResumeWorkbench() {
                                 <div>{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
                               </div>
                               <div className="opportunity-action">
-                                <button
-                                  type="button"
-                                  className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
-                                  onClick={() =>
-                                    addMarketJobToPipeline({
-                                      company: job.company,
-                                      role: job.role,
-                                      city: job.location,
-                                      batch: job.recruitment === "日常实习" ? "27日常/暑期实习" : job.recruitment === "转正实习" ? "27日常/暑期实习" : "28届正式秋招",
-                                      track: mappedRole,
-                                      priority: pShort,
-                                      fitScore: job.fitScore,
-                                      applyUrl: job.applyUrl,
-                                      reason: job.reason,
-                                    })
-                                  }
-                                >
-                                  {inPipe ? "✓ 已在看板" : "+ 加入看板"}
-                                </button>
+                                <div className="card-foot-btns">
+                                  <button
+                                    type="button"
+                                    className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
+                                    disabled={isClosed}
+                                    onClick={() =>
+                                      addMarketJobToPipeline({
+                                        company: job.company,
+                                        role: job.role,
+                                        city: job.location,
+                                        batch: job.recruitment === "日常实习" ? "27日常/暑期实习" : job.recruitment === "转正实习" ? "27日常/暑期实习" : "28届正式秋招",
+                                        track: mappedRole,
+                                        priority: pShort,
+                                        fitScore: job.fitScore,
+                                        applyUrl: job.applyUrl,
+                                        reason: job.reason,
+                                      })
+                                    }
+                                  >
+                                    {inPipe ? "✓ 已在看板" : "+ 加入看板"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="closed-toggle-btn"
+                                    onClick={() => toggleManualClosed(job.id)}
+                                  >
+                                    {isClosed ? "恢复在招" : "标记关闭"}
+                                  </button>
+                                </div>
                                 <a href={job.applyUrl} target="_blank" rel="noreferrer">官方入口 ↗</a>
                               </div>
                             </article>
@@ -1463,9 +1722,10 @@ export function ResumeWorkbench() {
                         {jobs.map((job) => {
                           const inPipe = isJobInPipeline(job.company, job.role);
                           const mappedRole = inferRoleIdFromText(`${job.track} ${job.role}`);
+                          const isClosed = getJobStatus(job.id).status === "closed";
                           return (
-                            <article className="market-job-card boss-job-card" key={job.id}>
-                              <div className="market-card-top"><div><span>{job.track}</span><em>{job.availability}</em></div><div className="market-fit-score"><strong>{job.fitScore}</strong><small>JD适配</small></div></div>
+                            <article className={`market-job-card boss-job-card ${isClosed ? "job-is-closed" : ""}`} key={job.id}>
+                              <div className="market-card-top"><div><span>{job.track}</span>{renderLivenessBadge(job.id)}</div><div className="market-fit-score"><strong>{job.fitScore}</strong><small>JD适配</small></div></div>
                               <h3>{job.company}</h3><p className="market-role">{job.role}</p>
                               <p className="boss-salary">{job.salary}</p>
                               <p className="market-location">工作地点 · {job.city}</p>
@@ -1473,25 +1733,35 @@ export function ResumeWorkbench() {
                               <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
                               <p className="boss-gap"><strong>投前动作：</strong>{job.gap}</p>
                               <div className="market-card-footer">
-                                <button
-                                  type="button"
-                                  className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
-                                  onClick={() =>
-                                    addMarketJobToPipeline({
-                                      company: job.company,
-                                      role: job.role,
-                                      city: job.city,
-                                      batch: "27日常/暑期实习",
-                                      track: mappedRole,
-                                      priority: pCode,
-                                      fitScore: job.fitScore,
-                                      applyUrl: job.bossUrl,
-                                      reason: job.gap,
-                                    })
-                                  }
-                                >
-                                  {inPipe ? "✓ 已在看板" : "+ 加入看板"}
-                                </button>
+                                <div className="card-foot-btns">
+                                  <button
+                                    type="button"
+                                    className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
+                                    disabled={isClosed}
+                                    onClick={() =>
+                                      addMarketJobToPipeline({
+                                        company: job.company,
+                                        role: job.role,
+                                        city: job.city,
+                                        batch: "27日常/暑期实习",
+                                        track: mappedRole,
+                                        priority: pCode,
+                                        fitScore: job.fitScore,
+                                        applyUrl: job.bossUrl,
+                                        reason: job.gap,
+                                      })
+                                    }
+                                  >
+                                    {inPipe ? "✓ 已在看板" : "+ 加入看板"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="closed-toggle-btn"
+                                    onClick={() => toggleManualClosed(job.id)}
+                                  >
+                                    {isClosed ? "恢复在招" : "标记关闭"}
+                                  </button>
+                                </div>
                                 <a href={job.bossUrl} target="_blank" rel="noreferrer">职位直链 ↗</a>
                               </div>
                             </article>
@@ -1542,10 +1812,11 @@ export function ResumeWorkbench() {
                         {jobs.map((job) => {
                           const inPipe = isJobInPipeline(job.company, job.role);
                           const mappedRole = inferRoleIdFromText(`${job.roleFamily} ${job.role}`);
+                          const isClosed = getJobStatus(job.id).status === "closed";
                           return (
-                            <article className="market-job-card" key={job.id}>
+                            <article className={`market-job-card ${isClosed ? "job-is-closed" : ""}`} key={job.id}>
                               <div className="market-card-top">
-                                <div><span>{job.industry}</span><em>{job.region}</em></div>
+                                <div><span>{job.industry}</span><em>{job.region}</em>{renderLivenessBadge(job.id)}</div>
                                 <div className="market-fit-score"><strong>{job.fitScore}</strong><small>适配度</small></div>
                               </div>
                               <h3>{job.company}</h3>
@@ -1559,25 +1830,35 @@ export function ResumeWorkbench() {
                               <div className="market-reason"><strong>推荐理由</strong><p>{job.reason}</p></div>
                               <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
                               <div className="market-card-footer">
-                                <button
-                                  type="button"
-                                  className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
-                                  onClick={() =>
-                                    addMarketJobToPipeline({
-                                      company: job.company,
-                                      role: job.role,
-                                      city: job.location,
-                                      batch: "28届正式秋招",
-                                      track: mappedRole,
-                                      priority: pCode,
-                                      fitScore: job.fitScore,
-                                      applyUrl: job.applyUrl,
-                                      reason: job.reason,
-                                    })
-                                  }
-                                >
-                                  {inPipe ? "✓ 已在看板" : "+ 加入看板"}
-                                </button>
+                                <div className="card-foot-btns">
+                                  <button
+                                    type="button"
+                                    className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
+                                    disabled={isClosed}
+                                    onClick={() =>
+                                      addMarketJobToPipeline({
+                                        company: job.company,
+                                        role: job.role,
+                                        city: job.location,
+                                        batch: "28届正式秋招",
+                                        track: mappedRole,
+                                        priority: pCode,
+                                        fitScore: job.fitScore,
+                                        applyUrl: job.applyUrl,
+                                        reason: job.reason,
+                                      })
+                                    }
+                                  >
+                                    {inPipe ? "✓ 已在看板" : "+ 加入看板"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="closed-toggle-btn"
+                                    onClick={() => toggleManualClosed(job.id)}
+                                  >
+                                    {isClosed ? "恢复在招" : "标记关闭"}
+                                  </button>
+                                </div>
                                 <a href={job.applyUrl} target="_blank" rel="noreferrer">前往投递 ↗</a>
                               </div>
                             </article>
