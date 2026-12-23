@@ -1,9 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type InputHTMLAttributes } from "react";
-import { downloads, roleProfiles, stories, type RoleId, type Story } from "./data";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type InputHTMLAttributes,
+} from "react";
+import { AtsResumePreview } from "./AtsResumePreview";
+import { bossMarketJobs, bossMarketMeta, type BossPriority, type BossTrack } from "./boss-market-data";
+import {
+  candidateProfile,
+  downloads,
+  openSourceBenchmarks,
+  projectExperiences,
+  roleProfiles,
+  stories,
+  type RoleId,
+  type Story,
+  type StudyBridgeLink,
+} from "./data";
 import { classifyInternshipFiles, type ImportedInternship } from "./file-import";
-import { loadLocalStories, saveLocalStories } from "./knowledge-storage";
 import {
   analyzeJDBatch,
   formatBatchAnalysis,
@@ -11,8 +30,15 @@ import {
   type JDEntry,
 } from "./jd-analysis";
 import { jdFileAccept, readJDFiles, type JDReadProgress } from "./jd-file-reader";
+import { loadLocalStories, saveLocalStories } from "./knowledge-storage";
 import { marketJobs, marketMethodology, marketTierMeta, type MarketIndustry, type MarketTier } from "./market-data";
-import { bossMarketJobs, bossMarketMeta, type BossPriority, type BossTrack } from "./boss-market-data";
+import { OfferPipelinePanel } from "./OfferPipelinePanel";
+import {
+  loadOfferPipeline,
+  saveOfferPipeline,
+  type OfferApplication,
+  type RecruitmentBatch,
+} from "./offer-pipeline-storage";
 import {
   opportunityJobs,
   opportunityMarketMeta,
@@ -21,8 +47,18 @@ import {
   type OpportunityPriority,
   type RecruitmentNature,
 } from "./opportunity-market-data";
+import { THEME_PREF_KEY } from "./study-engine";
+import { StudyRoomPanel, type StudySubRoute } from "./StudyRoomPanel";
 
-type View = "workbench" | "knowledge" | "files" | "market";
+type View = "overview" | "study" | "workbench" | "pipeline" | "market" | "archive";
+type ThemePalette = "forest" | "blue" | "sand" | "night";
+
+const THEME_OPTIONS: { id: ThemePalette; label: string; desc: string }[] = [
+  { id: "forest", label: "松墨森林", desc: "默认高定书卷风" },
+  { id: "blue", label: "雾蓝极简", desc: "参考 GitHub Primer" },
+  { id: "sand", label: "暖纸护眼", desc: "参考 Solarized 长读" },
+  { id: "night", label: "夜紫暗光", desc: "参考 Linear 夜间沉浸" },
+];
 
 function normalize(value: string) {
   return value.toLowerCase().replace(/\s+/g, "");
@@ -42,19 +78,41 @@ function analyzeJD(jd: string, role: RoleId) {
   if (detected.length < 3) detected = profile.capabilities.slice(0, 5);
 
   const score = Math.round(
-    (detected.reduce((sum, capability) => sum + capability.coverage, 0) /
-      detected.length) *
-      100,
+    (detected.reduce((sum, capability) => sum + capability.coverage, 0) / detected.length) * 100,
   );
   const matches = detected.filter((item) => item.coverage >= 0.75);
   const partial = detected.filter((item) => item.coverage < 0.75);
-  const matchedTerms = profile.capabilities
-    .filter((capability) =>
-      capability.terms.some((term) => text.includes(normalize(term))),
-    )
-    .map((capability) => capability.label);
 
-  return { score, matches, partial, matchedTerms };
+  return { score, matches, partial };
+}
+
+function parseHashToViewAndRoute(hashRaw: string): { view: View; studyRoute: StudySubRoute | null } {
+  const path = hashRaw.replace(/^#/, "").trim();
+  if (!path || path === "overview") return { view: "overview", studyRoute: null };
+  if (path === "resume" || path === "workbench") return { view: "workbench", studyRoute: null };
+  if (path === "pipeline" || path === "offers") return { view: "pipeline", studyRoute: null };
+  if (path === "market") return { view: "market", studyRoute: null };
+  if (path === "archive" || path === "knowledge" || path === "files") return { view: "archive", studyRoute: null };
+
+  // Legacy & unified Scenario Study Room hash routes (#learn, #concept/..., #lesson/..., #project/..., #interview, #review, #resources, etc.)
+  if (path === "learn") return { view: "study", studyRoute: { kind: "home" } };
+  if (path === "social") return { view: "study", studyRoute: { kind: "home", track: 4 } };
+  if (/^course\/[0-4]$/.test(path)) return { view: "study", studyRoute: { kind: "home", track: Number(path.slice(7)) } };
+  if (path.startsWith("concept/")) return { view: "study", studyRoute: { kind: "concept", conceptKey: path.slice(8) } };
+  if (path.startsWith("lesson/")) return { view: "study", studyRoute: { kind: "lesson", lessonId: path.slice(7) } };
+  if (path.startsWith("project/")) return { view: "study", studyRoute: { kind: "workshop", workshopKey: path.slice(8) } };
+  if (path === "projects" || path === "workshops") return { view: "study", studyRoute: { kind: "home", mode: "workshops" } };
+  if (path === "interview") return { view: "study", studyRoute: { kind: "interview" } };
+  if (/^bank\/[0-4]$/.test(path)) return { view: "study", studyRoute: { kind: "interview", track: Number(path.slice(5)), sub: "bank" } };
+  if (/^mock\/[0-4]$/.test(path)) return { view: "study", studyRoute: { kind: "interview", track: Number(path.slice(5)), sub: "mock" } };
+  if (/^wrong\/[0-4]$/.test(path)) return { view: "study", studyRoute: { kind: "interview", track: Number(path.slice(6)), sub: "wrong" } };
+  if (path.startsWith("question/")) return { view: "study", studyRoute: { kind: "interview", questionId: path.slice(9) } };
+  if (path === "resources") return { view: "study", studyRoute: { kind: "resources" } };
+  if (path.startsWith("review")) {
+    const sub = path.split("/")[1] as "due" | "single" | "rounds" | "quiz" | "saved" | undefined;
+    return { view: "study", studyRoute: { kind: "review", tab: sub ?? "due" } };
+  }
+  return { view: "overview", studyRoute: null };
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -68,14 +126,25 @@ function CopyButton({ text }: { text: string }) {
 
   return (
     <button className="text-button" onClick={copy} type="button">
-      {copied ? "已复制" : "复制文本"}
+      {copied ? "✓ 已复制" : "复制文本"}
     </button>
   );
 }
 
 export function ResumeWorkbench() {
-  const [view, setView] = useState<View>("workbench");
+  const [view, setView] = useState<View>(() =>
+    typeof window !== "undefined" ? parseHashToViewAndRoute(window.location.hash).view : "overview",
+  );
+  const [studyRoute, setStudyRoute] = useState<StudySubRoute | null>(() =>
+    typeof window !== "undefined" ? parseHashToViewAndRoute(window.location.hash).studyRoute : null,
+  );
+  const [theme, setTheme] = useState<ThemePalette>("forest");
+
+  // JD & Resume Workbench state
   const [role, setRole] = useState<RoleId>("pm");
+  const [resultTab, setResultTab] = useState<"diagnosis" | "resume">("diagnosis");
+  const [fullWidthResume, setFullWidthResume] = useState(false);
+  const [targetJobHint, setTargetJobHint] = useState("");
   const [jd, setJd] = useState("");
   const [jdMode, setJDMode] = useState<"single" | "batch">("single");
   const [batchText, setBatchText] = useState("");
@@ -86,6 +155,9 @@ export function ResumeWorkbench() {
   const [singleJDSource, setSingleJDSource] = useState("");
   const [analyzed, setAnalyzed] = useState(false);
   const [useStrongClaims, setUseStrongClaims] = useState(true);
+
+  // Archive & Evidence state
+  const [archiveSubTab, setArchiveSubTab] = useState<"evidence" | "files">("evidence");
   const [query, setQuery] = useState("");
   const [importedInternships, setImportedInternships] = useState<ImportedInternship[]>([]);
   const [localStories, setLocalStories] = useState<Story[]>([]);
@@ -94,6 +166,12 @@ export function ResumeWorkbench() {
   const [isParsing, setIsParsing] = useState(false);
   const [importError, setImportError] = useState("");
   const [dragActive, setDragActive] = useState(false);
+
+  // Offer Pipeline state
+  const [applications, setApplications] = useState<OfferApplication[]>([]);
+  const [pipelineReady, setPipelineReady] = useState(false);
+
+  // Market filters
   const [marketTier, setMarketTier] = useState<MarketTier | "all">("all");
   const [marketIndustry, setMarketIndustry] = useState<MarketIndustry | "all">("all");
   const [marketRegion, setMarketRegion] = useState("all");
@@ -109,14 +187,42 @@ export function ResumeWorkbench() {
   const [opportunityDirection, setOpportunityDirection] = useState<OpportunityDirection | "all">("all");
   const [opportunityFocus, setOpportunityFocus] = useState<CompanyFocus | "all">("all");
   const [opportunityQuery, setOpportunityQuery] = useState("");
+
   const folderInputRef = useRef<HTMLInputElement>(null);
   const documentInputRef = useRef<HTMLInputElement>(null);
   const jdFileInputRef = useRef<HTMLInputElement>(null);
   const singleJDFileInputRef = useRef<HTMLInputElement>(null);
   const knowledgeFileInputRef = useRef<HTMLInputElement>(null);
 
+  // Initialize hash routing & theme & IndexedDB/LocalStorage
   useEffect(() => {
-    void loadLocalStories().then((items) => setLocalStories(items)).finally(() => setLibraryReady(true));
+    const syncFromHash = () => {
+      const parsed = parseHashToViewAndRoute(window.location.hash);
+      setView(parsed.view);
+      if (parsed.studyRoute) setStudyRoute(parsed.studyRoute);
+    };
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+
+    try {
+      const savedTheme = localStorage.getItem(THEME_PREF_KEY) as ThemePalette | "sage" | null;
+      const resolved: ThemePalette =
+        savedTheme === "blue" || savedTheme === "sand" || savedTheme === "night"
+          ? savedTheme
+          : "forest";
+      setTheme(resolved);
+      document.documentElement.dataset.theme = resolved;
+    } catch {
+      // ignore
+    }
+
+    setApplications(loadOfferPipeline());
+    setPipelineReady(true);
+    void loadLocalStories()
+      .then((items) => setLocalStories(items))
+      .finally(() => setLibraryReady(true));
+
+    return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
 
   useEffect(() => {
@@ -124,8 +230,107 @@ export function ResumeWorkbench() {
     void saveLocalStories(localStories);
   }, [localStories, libraryReady]);
 
-  // Appen 已整理为四条内置高质量经历。保留浏览器中的旧导入数据，
-  // 但不再把零散、重复的审计条目展示到正式经历库或用于 JD 选材。
+  useEffect(() => {
+    if (!pipelineReady) return;
+    saveOfferPipeline(applications);
+  }, [applications, pipelineReady]);
+
+  function switchTheme(next: ThemePalette) {
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem(THEME_PREF_KEY, next);
+    } catch {
+      // ignore
+    }
+  }
+
+  function navigateView(next: View, hashOverride?: string) {
+    setView(next);
+    const hash =
+      hashOverride ??
+      (next === "study"
+        ? "#learn"
+        : next === "workbench"
+          ? "#resume"
+          : next === "pipeline"
+            ? "#pipeline"
+            : next === "market"
+              ? "#market"
+              : next === "archive"
+                ? "#archive"
+                : "#overview");
+    try {
+      window.history.replaceState(null, "", hash);
+    } catch {
+      window.location.hash = hash;
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function openStudyBridge(bridge: StudyBridgeLink) {
+    if (bridge.workshopKey) {
+      setStudyRoute({ kind: "workshop", workshopKey: bridge.workshopKey });
+      navigateView("study", `#project/${bridge.workshopKey}`);
+    } else if (bridge.conceptKey) {
+      setStudyRoute({ kind: "concept", conceptKey: bridge.conceptKey });
+      navigateView("study", `#concept/${bridge.conceptKey}`);
+    } else if (bridge.topic) {
+      setStudyRoute({ kind: "interview", track: bridge.track, topic: bridge.topic });
+      navigateView("study", `#bank/${bridge.track}`);
+    } else {
+      setStudyRoute({ kind: "home", track: bridge.track });
+      navigateView("study", `#course/${bridge.track}`);
+    }
+  }
+
+  function addMarketJobToPipeline(params: {
+    company: string;
+    role: string;
+    city: string;
+    batch: RecruitmentBatch;
+    track: RoleId;
+    priority: "P0" | "P1" | "P2";
+    fitScore: number;
+    applyUrl?: string;
+    reason?: string;
+  }) {
+    const exists = applications.some(
+      (a) => normalize(`${a.company}${a.role}`) === normalize(`${params.company}${params.role}`),
+    );
+    if (exists) {
+      navigateView("pipeline");
+      return;
+    }
+    const created: OfferApplication = {
+      id: `MKT-${crypto.randomUUID()}`,
+      company: params.company,
+      role: params.role,
+      city: params.city,
+      batch: params.batch,
+      track: params.track,
+      priority: params.priority,
+      stage: "wishlist",
+      fitScore: params.fitScore,
+      applyUrl: params.applyUrl,
+      resumeVersion: `${roleProfiles[params.track].name} 一页定制版`,
+      nextAction: params.reason ? `投前亮点：${params.reason.slice(0, 56)}…` : "先用 JD 定制一页简历再投递",
+      updatedAt: new Date().toISOString().slice(0, 10),
+    };
+    setApplications((prev) => [created, ...prev]);
+  }
+
+  function isJobInPipeline(company: string, roleName: string) {
+    return applications.some((a) => normalize(`${a.company}${a.role}`) === normalize(`${company}${roleName}`));
+  }
+
+  function inferRoleIdFromText(label: string): RoleId {
+    if (/项目|pm|采购|供应链|生产|质量|制造/i.test(label)) return "pm";
+    if (/ai|产品/i.test(label)) return "ai";
+    if (/风控|风险|策略|金融|经营/i.test(label)) return "risk";
+    return "data";
+  }
+
   const visibleLocalStories = useMemo(
     () => localStories.filter((story) => !isLegacyAppenStory(story)),
     [localStories],
@@ -143,7 +348,7 @@ export function ResumeWorkbench() {
         story,
         relevance: story.tags.reduce(
           (score, tag) => score + (text.includes(normalize(tag)) ? 2 : 0),
-          role === story.roles[0] ? 2 : 1,
+          story.roles[0] === role ? 3 : story.roles[1] === role ? 2 : 1,
         ),
       }))
       .sort((a, b) => b.relevance - a.relevance)
@@ -154,7 +359,7 @@ export function ResumeWorkbench() {
   const generatedDraft = selectedStories
     .map(
       (story) =>
-        `【${story.title}】${story.situation}${story.action}${useStrongClaims ? story.result : story.safeResult}`,
+        `【${story.company} · ${story.title}】${story.situation}${story.action}${useStrongClaims ? story.result : story.safeResult}`,
     )
     .join("\n\n");
   const copyText = jdMode === "batch" ? formatBatchAnalysis(batchAnalysis, jdEntries.length) : generatedDraft;
@@ -166,47 +371,69 @@ export function ResumeWorkbench() {
     return haystack.includes(normalize(query));
   });
 
-  const filteredMarketJobs = useMemo(() => marketJobs.filter((job) => {
-    if (marketTier !== "all" && job.tier !== marketTier) return false;
-    if (marketIndustry !== "all" && job.industry !== marketIndustry) return false;
-    if (marketRegion !== "all" && job.region !== marketRegion) return false;
-    if (marketRole !== "all" && job.roleFamily !== marketRole) return false;
-    const haystack = normalize([job.company, job.role, job.location, job.reason, job.evidence.join(" ")].join(" "));
-    return haystack.includes(normalize(marketQuery));
-  }).sort((a, b) => b.fitScore - a.fitScore), [marketTier, marketIndustry, marketRegion, marketRole, marketQuery]);
+  const filteredMarketJobs = useMemo(
+    () =>
+      marketJobs
+        .filter((job) => {
+          if (marketTier !== "all" && job.tier !== marketTier) return false;
+          if (marketIndustry !== "all" && job.industry !== marketIndustry) return false;
+          if (marketRegion !== "all" && job.region !== marketRegion) return false;
+          if (marketRole !== "all" && job.roleFamily !== marketRole) return false;
+          const haystack = normalize([job.company, job.role, job.location, job.reason, job.evidence.join(" ")].join(" "));
+          return haystack.includes(normalize(marketQuery));
+        })
+        .sort((a, b) => b.fitScore - a.fitScore),
+    [marketTier, marketIndustry, marketRegion, marketRole, marketQuery],
+  );
 
-  const filteredBossJobs = useMemo(() => bossMarketJobs.filter((job) => {
-    if (bossPriority !== "all" && job.priority !== bossPriority) return false;
-    if (bossTrack !== "all" && job.track !== bossTrack) return false;
-    if (bossCity !== "all" && !job.city.startsWith(bossCity)) return false;
-    const haystack = normalize([job.company, job.role, job.city, job.track, job.reason, job.evidence.join(" ")].join(" "));
-    return haystack.includes(normalize(bossQuery));
-  }).sort((a, b) => b.fitScore - a.fitScore), [bossPriority, bossTrack, bossCity, bossQuery]);
+  const filteredBossJobs = useMemo(
+    () =>
+      bossMarketJobs
+        .filter((job) => {
+          if (bossPriority !== "all" && job.priority !== bossPriority) return false;
+          if (bossTrack !== "all" && job.track !== bossTrack) return false;
+          if (bossCity !== "all" && !job.city.startsWith(bossCity)) return false;
+          const haystack = normalize([job.company, job.role, job.city, job.track, job.reason, job.evidence.join(" ")].join(" "));
+          return haystack.includes(normalize(bossQuery));
+        })
+        .sort((a, b) => b.fitScore - a.fitScore),
+    [bossPriority, bossTrack, bossCity, bossQuery],
+  );
 
-  const filteredOpportunityJobs = useMemo(() => opportunityJobs.filter((job) => {
-    if (opportunityRecruitment !== "all" && job.recruitment !== opportunityRecruitment) return false;
-    if (opportunityPriority !== "all" && job.priority !== opportunityPriority) return false;
-    if (opportunityDirection !== "all" && job.direction !== opportunityDirection) return false;
-    if (opportunityFocus !== "all" && job.companyFocus !== opportunityFocus) return false;
-    const haystack = normalize([job.company, job.role, job.location, job.industry, job.direction, job.reason].join(" "));
-    return haystack.includes(normalize(opportunityQuery));
-  }).sort((a, b) => b.fitScore - a.fitScore), [opportunityRecruitment, opportunityPriority, opportunityDirection, opportunityFocus, opportunityQuery]);
+  const filteredOpportunityJobs = useMemo(
+    () =>
+      opportunityJobs
+        .filter((job) => {
+          if (opportunityRecruitment !== "all" && job.recruitment !== opportunityRecruitment) return false;
+          if (opportunityPriority !== "all" && job.priority !== opportunityPriority) return false;
+          if (opportunityDirection !== "all" && job.direction !== opportunityDirection) return false;
+          if (opportunityFocus !== "all" && job.companyFocus !== opportunityFocus) return false;
+          const haystack = normalize([job.company, job.role, job.location, job.industry, job.direction, job.reason].join(" "));
+          return haystack.includes(normalize(opportunityQuery));
+        })
+        .sort((a, b) => b.fitScore - a.fitScore),
+    [opportunityRecruitment, opportunityPriority, opportunityDirection, opportunityFocus, opportunityQuery],
+  );
 
   function loadSample(nextRole: RoleId) {
     setRole(nextRole);
     setJDMode("single");
     setJd(roleProfiles[nextRole].sample);
-    setAnalyzed(false);
+    setAnalyzed(true);
+    setResultTab("diagnosis");
   }
 
   function mergeJDEntries(current: JDEntry[], incoming: JDEntry[]) {
     const seen = new Set(current.map((entry) => normalize(entry.text)));
-    return [...current, ...incoming.filter((entry) => {
-      const key = normalize(entry.text);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })];
+    return [
+      ...current,
+      ...incoming.filter((entry) => {
+        const key = normalize(entry.text);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }),
+    ];
   }
 
   function addBatchText() {
@@ -222,7 +449,9 @@ export function ResumeWorkbench() {
   }
 
   async function handleJDFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []).filter((file) => file.size <= 15 * 1024 * 1024).slice(0, 100);
+    const files = Array.from(event.target.files ?? [])
+      .filter((file) => file.size <= 15 * 1024 * 1024)
+      .slice(0, 100);
     event.target.value = "";
     if (!files.length) {
       setJDImportError("请选择图片、PDF、DOCX 或文本文件；单个文件不超过 15 MB。");
@@ -245,7 +474,9 @@ export function ResumeWorkbench() {
   }
 
   async function handleSingleJDFiles(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []).filter((file) => file.size <= 15 * 1024 * 1024).slice(0, 12);
+    const files = Array.from(event.target.files ?? [])
+      .filter((file) => file.size <= 15 * 1024 * 1024)
+      .slice(0, 12);
     event.target.value = "";
     if (!files.length) {
       setJDImportError("请选择图片、PDF、DOCX 或文本文件；单个文件不超过 15 MB。");
@@ -258,10 +489,15 @@ export function ResumeWorkbench() {
       const results = await readJDFiles(files, setJDReadProgress);
       if (!results.length) throw new Error("empty");
       setJd(results.map((result) => result.text).join("\n\n"));
-      setSingleJDSource(`${results.map((result) => result.name).join("、")} · ${results.map((result) => result.method).filter((method, index, list) => list.indexOf(method) === index).join(" + ")}`);
+      setSingleJDSource(
+        `${results.map((result) => result.name).join("、")} · ${results
+          .map((result) => result.method)
+          .filter((method, index, list) => list.indexOf(method) === index)
+          .join(" + ")}`,
+      );
       setAnalyzed(false);
     } catch {
-      setJDImportError("没有识别到足够的岗位文字。建议上传清晰原图，或将图片裁剪到 JD 正文区域后重试。");
+      setJDImportError("没有识别到足够的岗位文字。建议上传清晰原图后重试。");
     } finally {
       setIsReadingJDs(false);
       setJDReadProgress(null);
@@ -279,15 +515,17 @@ export function ResumeWorkbench() {
     setBatchText("");
     setJDImportError("");
     setAnalyzed(true);
+    setResultTab("diagnosis");
   }
 
   async function processFiles(fileList: FileList | File[]) {
-    const files = Array.from(fileList).filter((file) => file.size <= 30 * 1024 * 1024).slice(0, 500);
+    const files = Array.from(fileList)
+      .filter((file) => file.size <= 30 * 1024 * 1024)
+      .slice(0, 500);
     if (!files.length) {
       setImportError("没有发现可处理的文件，单个文件需小于 30 MB。");
       return;
     }
-
     setImportError("");
     setIsParsing(true);
     try {
@@ -320,58 +558,80 @@ export function ResumeWorkbench() {
   }
 
   function toggleEntry(internshipId: string, entryId: string) {
-    setImportedInternships((items) => items.map((item) => item.id !== internshipId ? item : {
-      ...item,
-      entries: item.entries.map((entry) => entry.id === entryId ? { ...entry, included: !entry.included } : entry),
-    }));
+    setImportedInternships((items) =>
+      items.map((item) =>
+        item.id !== internshipId
+          ? item
+          : {
+              ...item,
+              entries: item.entries.map((entry) => (entry.id === entryId ? { ...entry, included: !entry.included } : entry)),
+            },
+      ),
+    );
   }
 
   function updateEntry(internshipId: string, entryId: string, field: "title" | "situation" | "action" | "result", value: string) {
-    setImportedInternships((items) => items.map((item) => item.id !== internshipId ? item : {
-      ...item,
-      entries: item.entries.map((entry) => entry.id === entryId ? { ...entry, [field]: value, ...(field === "result" ? { safeResult: value } : {}) } : entry),
-    }));
+    setImportedInternships((items) =>
+      items.map((item) =>
+        item.id !== internshipId
+          ? item
+          : {
+              ...item,
+              entries: item.entries.map((entry) =>
+                entry.id === entryId ? { ...entry, [field]: value, ...(field === "result" ? { safeResult: value } : {}) } : entry,
+              ),
+            },
+      ),
+    );
   }
 
   function confirmToKnowledgeLibrary() {
-    const confirmed = importedInternships.flatMap((internship) => internship.included
-      ? internship.entries.filter((entry) => entry.included).map((entry): Story => ({
-        id: `LOCAL-${crypto.randomUUID()}`,
-        company: internship.company,
-        role: internship.role,
-        period: internship.period,
-        title: entry.title,
-        situation: entry.situation,
-        action: entry.action,
-        result: entry.result,
-        safeResult: entry.safeResult,
-        roles: entry.tags.some((tag) => /项目|供应链|流程|协同/.test(tag)) ? ["pm", "data"] : ["data", "pm"],
-        tags: [...new Set([...internship.tags, ...entry.tags])],
-        status: "用户确认",
-      }))
-      : []);
+    const confirmed = importedInternships.flatMap((internship) =>
+      internship.included
+        ? internship.entries
+            .filter((entry) => entry.included)
+            .map((entry): Story => ({
+              id: `LOCAL-${crypto.randomUUID()}`,
+              company: internship.company,
+              role: internship.role,
+              period: internship.period,
+              title: entry.title,
+              situation: entry.situation,
+              action: entry.action,
+              result: entry.result,
+              safeResult: entry.safeResult,
+              roles: entry.tags.some((tag) => /项目|供应链|流程|协同/.test(tag))
+                ? ["pm", "data", "ai", "risk"]
+                : ["data", "ai", "risk", "pm"],
+              tags: [...new Set([...internship.tags, ...entry.tags])],
+              status: "用户确认",
+            }))
+        : [],
+    );
     if (!confirmed.length) {
-      setLibraryMessage("请至少勾选一个候选经历条目。 ");
+      setLibraryMessage("请至少勾选一个候选经历条目。");
       return;
     }
     setLocalStories((items) => {
       const signatures = new Set(items.map((item) => normalize(`${item.company}${item.title}${item.action}`)));
       return [...items, ...confirmed.filter((item) => !signatures.has(normalize(`${item.company}${item.title}${item.action}`)))];
     });
-    setLibraryMessage(`已确认 ${confirmed.length} 条经历；已保存到本设备并参与 JD 匹配。`);
+    setLibraryMessage(`已确认 ${confirmed.length} 条经历；已保存到本设备并参与 JD 定制。`);
   }
 
   function removeLocalStory(id: string) {
     setLocalStories((items) => items.filter((item) => item.id !== id));
-    setLibraryMessage("已从本地正式经历库删除。 ");
+    setLibraryMessage("已从本地正式经历库删除。");
   }
 
   function exportKnowledgeLibrary() {
-    const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), stories: localStories }, null, 2)], { type: "application/json;charset=utf-8" });
+    const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), stories: localStories }, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "resume-os-local-knowledge-library.json";
+    anchor.download = "offer-os-local-knowledge-library.json";
     anchor.click();
     URL.revokeObjectURL(url);
   }
@@ -386,21 +646,8 @@ export function ResumeWorkbench() {
       setLocalStories(parsed.stories.filter((item) => item.id && item.company && item.title));
       setLibraryMessage(`已导入 ${parsed.stories.length} 条本地经历。`);
     } catch {
-      setLibraryMessage("导入失败：请选择由本网站导出的经历库 JSON。 ");
+      setLibraryMessage("导入失败：请选择由本网站导出的经历库 JSON。");
     }
-  }
-
-  function downloadImportResult() {
-    const selected = importedInternships.filter((item) => item.included);
-    const blob = new Blob([JSON.stringify({ generatedAt: new Date().toISOString(), internships: selected }, null, 2)], {
-      type: "application/json;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "internship-knowledge-import.json";
-    anchor.click();
-    URL.revokeObjectURL(url);
   }
 
   const folderInputProps = {
@@ -408,81 +655,281 @@ export function ResumeWorkbench() {
     directory: "",
   } as InputHTMLAttributes<HTMLInputElement>;
 
+  const NAV_ITEMS: { id: View; num: string; label: string; sub: string }[] = [
+    { id: "overview", num: "01", label: "秋招总控台", sub: "多Offer全局作战" },
+    { id: "study", num: "02", label: "情景研习室", sub: "115概念 · 2222题" },
+    { id: "workbench", num: "03", label: "JD 定制简历", sub: "缺口联动 · A4导出" },
+    { id: "pipeline", num: "04", label: "Offer 作战看板", sub: `${applications.length} 岗漏斗追踪` },
+    { id: "market", num: "05", label: "精选求职市场", sub: "195 高胜率岗位" },
+    { id: "archive", num: "06", label: "经历库与文件", sub: "4段实习 · 14份报告" },
+  ];
+
+  const HEADER_TITLES: Record<View, { eyebrow: string; title: string }> = {
+    overview: {
+      eyebrow: "2028 AUTUMN RECRUITMENT · MULTI-OFFER COMMAND CENTER",
+      title: "把真实实习证据与情景实战，转化为 28 届秋招多个 Offer。",
+    },
+    study: {
+      eyebrow: "SCENARIO STUDY ROOM × FSRS × RESUME EVIDENCE ANCHOR",
+      title: "情景研习室：从业务判断、交付实训到真题追问闭环。",
+    },
+    workbench: {
+      eyebrow: "RESUME-MATCHER × REACTIVE-RESUME · 4-TRACK TAILORING",
+      title: "让每一段经历为目标岗位说话，缺口一键跳转研习补强。",
+    },
+    pipeline: {
+      eyebrow: "COMPETING OFFERS KANBAN · 提前批 + 金九银十漏斗管理",
+      title: "百投不乱：从锁定目标、面试复盘到多 Offer 谈薪比选。",
+    },
+    market: {
+      eyebrow: "CURATED JOB POOLS · 统计学硕士 × 制造业项目 × 数据运营",
+      title: "从 2,417 条校招与实习情报中，精选高胜率投递靶心。",
+    },
+    archive: {
+      eyebrow: "VERIFIED STAR EVIDENCE & DELIVERABLES ARCHIVE",
+      title: "四段实习证据台账、独立项目边界与可下载全景手册。",
+    },
+  };
+
   return (
     <main className="app-shell">
-      <aside className="sidebar">
-        <div className="brand-block">
+      <aside className="sidebar no-print">
+        <div className="brand-block" onClick={() => navigateView("overview")} style={{ cursor: "pointer" }}>
           <div className="brand-mark">LK</div>
           <div>
-            <p className="brand-name">Resume OS</p>
-            <p className="brand-subtitle">鲁琨 · 个人工作台</p>
+            <p className="brand-name">Offer OS · 2028</p>
+            <p className="brand-subtitle">鲁琨 · 秋招与研习一体化工作台</p>
           </div>
         </div>
 
-        <div className="sidebar-flow">
-          <span>PERSONAL PIPELINE</span>
-          <p>材料归档</p><i>↓</i>
-          <p>经历知识库</p><i>↓</i>
-          <p>JD 定制简历</p>
+        <nav className="nav-list" aria-label="主工作区导航">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-item ${view === item.id ? "active" : ""}`}
+              onClick={() => navigateView(item.id)}
+            >
+              <span>{item.num}</span>
+              <div>
+                <strong>{item.label}</strong>
+                <small>{item.sub}</small>
+              </div>
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-theme-box">
+          <span className="theme-title">配色主题（护眼切换）</span>
+          <div className="theme-pills">
+            {THEME_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={theme === opt.id ? "active" : ""}
+                onClick={() => switchTheme(opt.id)}
+                title={opt.desc}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="sidebar-note">
           <span className="status-dot" />
           <div>
-            <strong>本地隐私模式</strong>
-            <p>上传材料与 JD 仅在浏览器本地处理。</p>
+            <strong>100% 本地隐私架构</strong>
+            <p>简历材料、JD 截图识别与 2,222 题学习记录均保存在当前浏览器。</p>
           </div>
         </div>
       </aside>
 
       <section className="content">
-        <header className="topbar">
+        <header className="topbar no-print">
           <div className="topbar-title">
-            <p className="eyebrow">EXPERIENCE → EVIDENCE → RESUME</p>
-            <h1>{view === "workbench" ? "让每一段经历，为目标岗位说话。" : view === "knowledge" ? "把实习材料，自动整理成经历。" : view === "files" ? "报告与可投递文件" : "从市场岗位，反推投递优先级。"}</h1>
+            <p className="eyebrow">{HEADER_TITLES[view].eyebrow}</p>
+            <h1>{HEADER_TITLES[view].title}</h1>
           </div>
           <div className="topbar-actions">
-            <nav className="workspace-tabs" aria-label="功能区">
-              <button className={view === "workbench" ? "active" : ""} onClick={() => setView("workbench")}>
-                <span>01</span><strong>JD 定制</strong>
-              </button>
-              <button className={view === "knowledge" ? "active" : ""} onClick={() => setView("knowledge")}>
-                <span>02</span><strong>实习归档</strong>
-              </button>
-              <button className={view === "files" ? "active" : ""} onClick={() => setView("files")}>
-                <span>03</span><strong>文件中心</strong>
-              </button>
-              <button className={view === "market" ? "active" : ""} onClick={() => setView("market")}>
-                <span>04</span><strong>求职市场</strong>
-              </button>
+            <nav className="workspace-tabs" aria-label="快捷切换">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={view === item.id ? "active" : ""}
+                  onClick={() => navigateView(item.id)}
+                >
+                  <span>{item.num}</span>
+                  <strong>{item.label}</strong>
+                </button>
+              ))}
             </nav>
-            <div className="date-badge">知识库 · 2026.08</div>
+            <div className="date-badge">{candidateProfile.graduationCohort} · 四段实习已归档</div>
           </div>
         </header>
 
+        {/* ====================================================================
+            01. OVERVIEW COMMAND CENTER (`#overview`)
+        ==================================================================== */}
+        {view === "overview" && (
+          <section className="overview-section">
+            <div className="overview-bento-kpis">
+              <article className="bento-kpi accent-green" onClick={() => navigateView("archive")}>
+                <span>VERIFIED EVIDENCE</span>
+                <strong>4 段实习 · {allStories.length} 条 STAR</strong>
+                <p>AUMOVIO · 一知智能 · Appen · 适趣 AI + 2 项独立项目经历，严格区分实习与项目边界。</p>
+                <em>查看证据台账 →</em>
+              </article>
+              <article className="bento-kpi" onClick={() => navigateView("study")}>
+                <span>SCENARIO STUDY ROOM</span>
+                <strong>115 概念 · 2,222 题</strong>
+                <p>5 大赛道、11 项四步交付实训、FSRS 记忆排期与 60s+3m 口述录音自检，实时锚定本人简历。</p>
+                <em>进入情景研习室 →</em>
+              </article>
+              <article className="bento-kpi" onClick={() => navigateView("workbench")}>
+                <span>ATS 1-PAGE BUILDER</span>
+                <strong>4 赛道一页式简历</strong>
+                <p>单份/百份 JD 本地 OCR 评分、缺口一键跳研习室补强，实时生成可打印 A4 一页 PDF 简历。</p>
+                <em>开始 JD 定制 →</em>
+              </article>
+              <article className="bento-kpi accent-orange" onClick={() => navigateView("pipeline")}>
+                <span>MULTI-OFFER FUNNEL</span>
+                <strong>
+                  {applications.filter((a) => a.stage === "offer").length} Offer / {applications.length} 跟进
+                </strong>
+                <p>串联 195 个精选岗位池与六阶段秋招投递看板，沉淀每场一面/二面真题复盘与谈薪筹码。</p>
+                <em>打开作战看板 →</em>
+              </article>
+            </div>
+
+            {/* 4-Track Multi-Offer Matrix */}
+            <div className="overview-block">
+              <div className="section-head-row">
+                <div>
+                  <span className="step">FOUR-TRACK OFFER MATRIX · 28届秋招多赛道协同收割策略</span>
+                  <h2>不赌单一岗位：一套核心证据库，精准出击四大高胜率赛道</h2>
+                </div>
+                <button type="button" className="text-button" onClick={() => navigateView("market")}>
+                  去 195 个岗位池按赛道选岗 →
+                </button>
+              </div>
+
+              <div className="four-track-grid">
+                {(["pm", "data", "ai", "risk"] as RoleId[]).map((rKey) => {
+                  const prof = roleProfiles[rKey];
+                  const topStories = allStories.filter((s) => s.roles[0] === rKey || s.roles[1] === rKey).slice(0, 3);
+                  return (
+                    <article className="track-strategy-card" key={rKey}>
+                      <div className="tsc-top">
+                        <span className="tsc-badge">{prof.badge}</span>
+                        <small>{prof.short}</small>
+                      </div>
+                      <h3>{prof.name}</h3>
+                      <p>{prof.description}</p>
+                      <div className="tsc-stories">
+                        {topStories.map((s) => (
+                          <span key={s.id}>
+                            ✓ {s.company.split("·")[0].split("（")[0].trim()}：{s.title}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="tsc-actions">
+                        <button
+                          type="button"
+                          className="tsc-btn-solid"
+                          onClick={() => {
+                            loadSample(rKey);
+                            navigateView("workbench");
+                          }}
+                        >
+                          定制该赛道简历 →
+                        </button>
+                        <button
+                          type="button"
+                          className="tsc-btn-ghost"
+                          onClick={() => {
+                            setStudyRoute({ kind: "home", track: prof.primaryStudyTracks[0] });
+                            navigateView("study", `#course/${prof.primaryStudyTracks[0]}`);
+                          }}
+                        >
+                          练对应研习室
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Open-Source GitHub Architecture & Learning Reference */}
+            <div className="overview-block os-benchmark-box">
+              <div className="section-head-row">
+                <div>
+                  <span className="step">OPEN-SOURCE ARCHITECTURE & BENCHMARKS · 开源项目吸收与工程融合</span>
+                  <h2>深度融合 GitHub 五大高星开源项目范式</h2>
+                </div>
+              </div>
+              <div className="os-grid">
+                {openSourceBenchmarks.map((item) => (
+                  <article className="os-card" key={item.name}>
+                    <div className="os-card-top">
+                      <a href={item.repo} target="_blank" rel="noreferrer">
+                        {item.name} ↗
+                      </a>
+                      <span>{item.stars}</span>
+                    </div>
+                    <p>{item.borrowed}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ====================================================================
+            02. SCENARIO STUDY ROOM (`#learn`, `#concept/...`, `#interview`, etc.)
+        ==================================================================== */}
+        {view === "study" && (
+          <StudyRoomPanel
+            allStories={allStories}
+            externalRoute={studyRoute}
+            onConsumeExternalRoute={() => setStudyRoute(null)}
+            onJumpToResumeWithRole={(targetRole) => {
+              loadSample(targetRole);
+              navigateView("workbench");
+            }}
+          />
+        )}
+
+        {/* ====================================================================
+            03. JD TAILORING & LIVE 1-PAGE ATS RESUME BUILDER (`#resume`)
+        ==================================================================== */}
         {view === "workbench" && (
           <>
-            <section className="intro-grid">
+            <section className="intro-grid no-print">
               <div className="intro-copy">
                 <p>
-                  粘贴岗位 JD，系统会从三段实习和项目成果中选择最相关的 STAR 故事，给出能力覆盖、缺口与简历草稿。第一版采用透明的本地规则匹配，方便个人持续维护。
+                  粘贴或上传目标岗位 JD，系统将从 <strong>4 段真实实习（AUMOVIO · 一知智能 · Appen · 适趣 AI）</strong>与 <strong>2 项独立项目经历</strong>中自动优选证据，诊断能力缺口并支持 <strong>一键跳情景研习室补强</strong>，同时实时排版可导出的 <strong>一页式 A4 秋招简历</strong>。
                 </p>
               </div>
               <div className="stat-strip">
-                <div><strong>03</strong><span>实习报告</span></div>
-                <div><strong>14</strong><span>证据条目</span></div>
-                <div><strong>02</strong><span>岗位画像</span></div>
+                <div><strong>04</strong><span>认证实习经历</span></div>
+                <div><strong>{allStories.length}</strong><span>STAR 证据条目</span></div>
+                <div><strong>04</strong><span>秋招定制赛道</span></div>
               </div>
             </section>
 
-            <section className="workspace-grid">
-              <div className="panel input-panel">
+            <section className={`workspace-grid ${resultTab === "resume" ? (fullWidthResume ? "resume-full" : "resume-wide") : ""}`}>
+              {!(resultTab === "resume" && fullWidthResume) && (
+              <div className="panel input-panel no-print">
                 <div className="panel-heading">
                   <div><span className="step">STEP 01</span><h2>输入目标岗位</h2></div>
                   {jdMode === "single" && (
                     <div className="sample-actions">
-                      <button onClick={() => loadSample("pm")}>载入 PM 示例</button>
-                      <button onClick={() => loadSample("data")}>载入数据示例</button>
+                      <button type="button" onClick={() => loadSample(role)}>
+                        载入当前赛道示例 JD
+                      </button>
                     </div>
                   )}
                 </div>
@@ -493,21 +940,26 @@ export function ResumeWorkbench() {
                     type="button"
                     onClick={() => { setJDMode("single"); setAnalyzed(false); setJDImportError(""); }}
                   >
-                    单份 JD 定制
+                    单份 JD 定制 + 一页简历
                   </button>
                   <button
                     className={jdMode === "batch" ? "active" : ""}
                     type="button"
                     onClick={() => { setJDMode("batch"); setAnalyzed(false); setJDImportError(""); }}
                   >
-                    批量 JD 洞察
+                    批量 JD 市场画像（≤100份）
                   </button>
                 </div>
 
-                <p className="field-label">岗位方向</p>
-                <div className="role-switch">
-                  {(["pm", "data"] as RoleId[]).map((item) => (
-                    <button key={item} className={role === item ? "selected" : ""} onClick={() => { setRole(item); setAnalyzed(false); }}>
+                <p className="field-label">四大秋招目标赛道</p>
+                <div className="role-switch four-grid">
+                  {(["pm", "data", "ai", "risk"] as RoleId[]).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className={role === item ? "selected" : ""}
+                      onClick={() => { setRole(item); setAnalyzed(Boolean(jd.trim())); }}
+                    >
                       <strong>{roleProfiles[item].name}</strong>
                       <span>{roleProfiles[item].short}</span>
                     </button>
@@ -527,7 +979,7 @@ export function ResumeWorkbench() {
                       />
                       <div>
                         <span className="upload-camera" aria-hidden="true">▣</span>
-                        <p><strong>上传 JD 截图或文档</strong><small>支持多张截图合并识别，也可上传 PDF、DOCX 和文本文件</small></p>
+                        <p><strong>上传 JD 截图 / PDF / DOCX</strong><small>本地 OCR 合并识别，数据不出浏览器</small></p>
                       </div>
                       <button type="button" onClick={() => singleJDFileInputRef.current?.click()} disabled={isReadingJDs}>
                         {isReadingJDs ? "识别中…" : "选择文件"}
@@ -547,7 +999,7 @@ export function ResumeWorkbench() {
                       id="jd-input"
                       value={jd}
                       onChange={(event) => { setJd(event.target.value); setAnalyzed(false); }}
-                      placeholder="粘贴岗位职责、任职要求和加分项……"
+                      placeholder="粘贴岗位职责、任职要求和加分项（或点击右上角载入示例 JD）……"
                     />
                   </>
                 ) : (
@@ -582,7 +1034,7 @@ export function ResumeWorkbench() {
                       id="batch-jd-input"
                       value={batchText}
                       onChange={(event) => { setBatchText(event.target.value); setAnalyzed(false); }}
-                      placeholder={'粘贴多份岗位信息，每份之间用一行 --- 分隔\n\n岗位名称：产品经理\n岗位职责：……\n任职要求：……\n---\n岗位名称：项目经理\n……'}
+                      placeholder={'每份之间用一行 --- 分隔\n\n岗位名称：汽车项目经理\n岗位职责：……\n---\n岗位名称：商业数据分析师\n……'}
                     />
                     <div className="batch-actions">
                       <button type="button" onClick={addBatchText} disabled={!batchText.trim()}>识别并加入列表</button>
@@ -606,29 +1058,72 @@ export function ResumeWorkbench() {
 
                 <label className="claim-toggle">
                   <input type="checkbox" checked={useStrongClaims} onChange={(event) => setUseStrongClaims(event.target.checked)} />
-                  <span><strong>保留强结果叙事</strong>使用良率、提升比例、节省金额等成果，正式投递前进入人工终检。</span>
+                  <span><strong>保留强结果叙事（投前人工终检）</strong>启用良率、提升比例、节省金额等强结论；关闭则切换为零争议安全口径。</span>
                 </label>
 
                 <button
+                  type="button"
                   className="primary-button"
                   disabled={jdMode === "single" ? !jd.trim() : !jdEntries.length && !batchText.trim()}
-                  onClick={() => jdMode === "single" ? setAnalyzed(true) : runBatchAnalysis()}
+                  onClick={() => (jdMode === "single" ? setAnalyzed(true) : runBatchAnalysis())}
                 >
-                  {jdMode === "single" ? "生成匹配结果" : `分析 ${jdEntries.length + (batchText.trim() ? parseJDBatchInput(batchText).length : 0)} 份 JD`} <span>→</span>
+                  {jdMode === "single" ? "生成证据匹配 & 一页定制简历" : `分析 ${jdEntries.length + (batchText.trim() ? parseJDBatchInput(batchText).length : 0)} 份 JD`} <span>→</span>
                 </button>
               </div>
+              )}
 
               <div className="panel result-panel">
-                <div className="panel-heading">
-                  <div><span className="step">STEP 02</span><h2>匹配与选材</h2></div>
-                  {analyzed && <CopyButton text={copyText} />}
+                <div className="panel-heading no-print">
+                  <div><span className="step">STEP 02</span><h2>匹配选材与一页简历输出</h2></div>
+                  <div className="result-mode-tabs">
+                    <button
+                      type="button"
+                      className={resultTab === "diagnosis" ? "active" : ""}
+                      onClick={() => setResultTab("diagnosis")}
+                    >
+                      匹配诊断 & 缺口补强
+                    </button>
+                    <button
+                      type="button"
+                      className={resultTab === "resume" ? "active" : ""}
+                      onClick={() => setResultTab("resume")}
+                    >
+                      一页式 A4 简历预览
+                    </button>
+                    {resultTab === "resume" && (
+                      <button
+                        type="button"
+                        onClick={() => setFullWidthResume((v) => !v)}
+                      >
+                        {fullWidthResume ? "显示左侧 JD 栏" : "展开宽屏 A4"}
+                      </button>
+                    )}
+                    {analyzed && resultTab === "diagnosis" && <CopyButton text={copyText} />}
+                  </div>
                 </div>
 
-                {!analyzed ? (
+                {resultTab === "resume" ? (
+                  <AtsResumePreview
+                    role={role}
+                    recommendedStories={selectedStories}
+                    allStories={allStories}
+                    useStrongClaims={useStrongClaims}
+                    onToggleStrongClaims={setUseStrongClaims}
+                    targetJobHint={targetJobHint}
+                  />
+                ) : !analyzed ? (
                   <div className="empty-state">
                     <div className="empty-orbit"><span>JD</span></div>
-                    <h3>等待岗位信息</h3>
-                    <p>{jdMode === "single" ? "可以直接粘贴真实 JD，也可以先载入示例体验。" : "批量导入岗位后，将汇总高频技能、硬性要求、证据覆盖与补强建议。"}</p>
+                    <h3>等待岗位 JD 输入</h3>
+                    <p>可点击左上角「载入当前赛道示例 JD」，或直接切换到「一页式 A4 简历预览」排版导出。</p>
+                    <div className="empty-quick-btns">
+                      <button type="button" className="tsc-btn-solid" onClick={() => loadSample(role)}>
+                        一键载入 {roleProfiles[role].name} 示例 →
+                      </button>
+                      <button type="button" className="tsc-btn-ghost" onClick={() => setResultTab("resume")}>
+                        直接打开一页式简历工坊
+                      </button>
+                    </div>
                   </div>
                 ) : jdMode === "batch" ? (
                   <div className="analysis-content batch-analysis-content">
@@ -637,74 +1132,48 @@ export function ResumeWorkbench() {
                         <div><strong>{batchAnalysis.averageScore}</strong><span>/ 100</span></div>
                       </div>
                       <div>
-                        <p className="score-label">{jdEntries.length} 份 JD · 综合证据覆盖</p>
-                        <h3>{batchAnalysis.detectedRole === "pm" ? "项目管理 / PMO 岗位群" : "数据运营 / 业务运营岗位群"}</h3>
-                        <p className="score-note">按岗位样本出现频率、硬性要求权重与现有经历证据计算，用于判断市场共性，不替代逐岗定制。</p>
+                        <p className="score-label">{jdEntries.length} 份 JD · 综合证据覆盖度</p>
+                        <h3>识别主赛道：{roleProfiles[batchAnalysis.detectedRole].name}</h3>
+                        <p className="score-note">右侧带缺口标记的技能可一键跳入情景研习室对应章节或实训项目针对性补齐。</p>
                       </div>
                     </div>
 
                     <section className="batch-section">
-                      <div className="draft-title"><h4>高频技能要求</h4><span>出现岗位数 / 样本总数</span></div>
+                      <div className="draft-title"><h4>高频技能覆盖与研习补强入口</h4><span>频次 / 状态 / 联动</span></div>
                       <div className="skill-frequency-list">
-                        {batchAnalysis.skills.slice(0, 10).map((skill) => (
-                          <div className="skill-frequency-row" key={skill.id}>
+                        {batchAnalysis.skills.slice(0, 12).map((skill) => (
+                          <div className="skill-frequency-row with-bridge" key={skill.id}>
                             <div className="skill-frequency-name"><strong>{skill.label}</strong><small>{skill.category}</small></div>
-                            <div className="frequency-track"><span style={{ width: `${Math.max(skill.ratio * 100, 5)}%` }} /></div>
+                            <div className="frequency-track"><span style={{ width: `${Math.max(skill.ratio * 100, 6)}%` }} /></div>
                             <b>{skill.count}/{jdEntries.length}</b>
-                            <span className={`coverage-status ${skill.status === "直接命中" ? "direct" : skill.status === "部分命中" ? "partial" : "gap"}`}>{skill.status}</span>
+                            <span className={`coverage-status ${skill.status === "直接命中" ? "direct" : skill.status === "部分命中" ? "partial" : "gap"}`}>
+                              {skill.status}
+                            </span>
+                            {skill.studyBridge ? (
+                              <button
+                                type="button"
+                                className="bridge-mini-btn"
+                                onClick={() => openStudyBridge(skill.studyBridge!)}
+                              >
+                                去研习 →
+                              </button>
+                            ) : <span />}
                           </div>
                         ))}
                       </div>
                     </section>
 
-                    <div className="batch-requirements">
-                      <section>
-                        <h4>明确硬性要求</h4>
-                        <div className="tag-list warning">
-                          {batchAnalysis.mandatory.length ? batchAnalysis.mandatory.slice(0, 8).map((skill) => <span key={skill.id}>{skill.label} · {skill.mandatoryCount} 份</span>) : <span>样本未明确标注硬性项</span>}
-                        </div>
-                      </section>
-                      <section>
-                        <h4>加分项</h4>
-                        <div className="tag-list neutral">
-                          {batchAnalysis.bonus.length ? batchAnalysis.bonus.slice(0, 8).map((skill) => <span key={skill.id}>{skill.label} · {skill.bonusCount} 份</span>) : <span>样本未明确标注加分项</span>}
-                        </div>
-                      </section>
-                    </div>
-
                     <section className="batch-section recommendation-section">
-                      <div className="draft-title"><h4>针对你的建议</h4><span>按优先级执行</span></div>
+                      <div className="draft-title"><h4>秋招投递行动建议</h4><span>按优先级执行</span></div>
                       <ol className="suggestion-list">
-                        {batchAnalysis.suggestions.map((suggestion, index) => <li key={`${index}-${suggestion}`}><span>{String(index + 1).padStart(2, "0")}</span><p>{suggestion}</p></li>)}
+                        {batchAnalysis.suggestions.map((suggestion, index) => (
+                          <li key={`${index}-${suggestion}`}>
+                            <span>{String(index + 1).padStart(2, "0")}</span>
+                            <p>{suggestion}</p>
+                          </li>
+                        ))}
                       </ol>
                     </section>
-
-                    <section className="batch-section">
-                      <div className="draft-title"><h4>逐份 JD 匹配</h4><span>{batchAnalysis.items.length} 份</span></div>
-                      <div className="jd-breakdown-grid">
-                        {batchAnalysis.items.map((item) => (
-                          <article className="jd-breakdown-card" key={item.id}>
-                            <div><span>{item.source}</span><b>{item.score}</b></div>
-                            <h3>{item.title}</h3>
-                            <p>命中：{item.skills.slice(0, 5).map((skill) => skill.label).join("、") || "暂未识别关键词"}</p>
-                            {item.gaps.length > 0 && <small>优先补强：{item.gaps.slice(0, 3).map((skill) => skill.label).join("、")}</small>}
-                          </article>
-                        ))}
-                      </div>
-                    </section>
-
-                    <div className="draft-block">
-                      <div className="draft-title"><h4>推荐面试证据</h4><span>{selectedStories.length} 条</span></div>
-                      {selectedStories.slice(0, 3).map((story) => (
-                        <article className="draft-story" key={story.id}>
-                          <div className="story-meta"><span>{story.company}</span><em>{story.status}</em></div>
-                          <h3>{story.title}</h3>
-                          <p><b>情境与任务：</b>{story.situation}</p>
-                          <p><b>关键动作：</b>{story.action}</p>
-                          <p className="result-line"><b>成果：</b>{useStrongClaims ? story.result : story.safeResult}</p>
-                        </article>
-                      ))}
-                    </div>
                   </div>
                 ) : (
                   <div className="analysis-content">
@@ -713,36 +1182,107 @@ export function ResumeWorkbench() {
                         <div><strong>{analysis.score}</strong><span>/ 100</span></div>
                       </div>
                       <div>
-                        <p className="score-label">当前证据匹配度</p>
+                        <p className="score-label">当前 JD 证据匹配度 · {roleProfiles[role].badge}</p>
                         <h3>{roleProfiles[role].description}</h3>
-                        <p className="score-note">评分来自 JD 关键词与现有证据覆盖，不因文字润色虚增。</p>
+                        <div className="score-cta-row">
+                          <button type="button" className="tsc-btn-solid" onClick={() => setResultTab("resume")}>
+                            生成一页式 A4 简历 PDF →
+                          </button>
+                          <button
+                            type="button"
+                            className="tsc-btn-ghost"
+                            onClick={() => {
+                              addMarketJobToPipeline({
+                                company: targetJobHint ? targetJobHint.split("·")[0].trim() : "待填目标公司",
+                                role: targetJobHint ? (targetJobHint.split("·")[1]?.trim() || roleProfiles[role].name) : roleProfiles[role].name,
+                                city: "上海 / 待定",
+                                batch: "28届秋招提前批",
+                                track: role,
+                                priority: analysis.score >= 85 ? "P0" : "P1",
+                                fitScore: analysis.score,
+                              });
+                              navigateView("pipeline");
+                            }}
+                          >
+                            + 存入秋招投递看板
+                          </button>
+                        </div>
                       </div>
                     </div>
 
                     <div className="coverage-grid">
                       <div>
-                        <h4>直接 / 高度命中</h4>
+                        <h4>直接 / 高度命中（优先前置到简历首屏）</h4>
                         <div className="tag-list success">
-                          {analysis.matches.map((item) => <span key={item.label}>{item.label}</span>)}
+                          {analysis.matches.map((item) => (
+                            <span key={item.label}>✓ {item.label}</span>
+                          ))}
                         </div>
                       </div>
                       <div>
-                        <h4>部分命中 / 建议补强</h4>
-                        <div className="tag-list warning">
-                          {analysis.partial.length ? analysis.partial.map((item) => <span key={item.label}>{item.label}</span>) : <span>暂无明显硬缺口</span>}
+                        <h4>部分命中 / 面试重点防御（点击直接进研习室补强）</h4>
+                        <div className="bridge-chip-list">
+                          {analysis.partial.length ? (
+                            analysis.partial.map((item) => (
+                              <div className="bridge-gap-row" key={item.label}>
+                                <span className="gap-badge">⚠ {item.label}</span>
+                                {item.studyBridge && (
+                                  <button
+                                    type="button"
+                                    className="bridge-jump-btn"
+                                    onClick={() => openStudyBridge(item.studyBridge!)}
+                                  >
+                                    补强：{item.studyBridge.label} →
+                                  </button>
+                                )}
+                              </div>
+                            ))
+                          ) : (
+                            <span className="no-gap-pill">当前赛道核心能力全部高覆盖，建议直接进模拟面试练抗压追问！</span>
+                          )}
                         </div>
                       </div>
                     </div>
 
                     <div className="draft-block">
-                      <div className="draft-title"><h4>推荐 STAR 经历</h4><span>{selectedStories.length} 条</span></div>
+                      <div className="draft-title">
+                        <h4>推荐上表 STAR 经历（含 30 秒口述骨架与关联实训）</h4>
+                        <span>已选最优 {selectedStories.length} 条</span>
+                      </div>
                       {selectedStories.map((story) => (
                         <article className="draft-story" key={story.id}>
-                          <div className="story-meta"><span>{story.company}</span><em>{story.status}</em></div>
+                          <div className="story-meta">
+                            <span>{story.company}</span>
+                            <em className={story.status === "已核验" ? "verified" : ""}>{story.status}</em>
+                          </div>
                           <h3>{story.title}</h3>
                           <p><b>情境与任务：</b>{story.situation}</p>
                           <p><b>关键动作：</b>{story.action}</p>
                           <p className="result-line"><b>成果：</b>{useStrongClaims ? story.result : story.safeResult}</p>
+                          {story.talkTrack && (
+                            <details className="story-talk-details">
+                              <summary>🎙️ 面试 30 秒高分讲法（{story.talkTrack.code}）与追问防线</summary>
+                              <p>{story.talkTrack.thirtySec}</p>
+                              <div className="follow-chips">
+                                {story.talkTrack.followUps.map((f) => (
+                                  <span key={f}>追问：{f}</span>
+                                ))}
+                              </div>
+                            </details>
+                          )}
+                          {story.studyLinks && story.studyLinks.length > 0 && (
+                            <div className="story-bridge-links">
+                              {story.studyLinks.map((link) => (
+                                <button
+                                  key={link.label}
+                                  type="button"
+                                  onClick={() => openStudyBridge(link)}
+                                >
+                                  {link.label} →
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </article>
                       ))}
                     </div>
@@ -753,195 +1293,80 @@ export function ResumeWorkbench() {
           </>
         )}
 
-        {view === "knowledge" && (
-          <section className="knowledge-section">
-            <div className="archive-layout">
-              <div className="archive-copy">
-                <span className="step">LOCAL MATERIAL INTAKE</span>
-                <h2>上传材料，自动拆分实习经历</h2>
-                <p>系统会读取文件夹层级、公司名称、岗位、时间、行动句和量化结果，将混合材料归并为独立实习段落。所有解析均在当前浏览器完成。</p>
-                <div className="format-list">
-                  <span>DOCX</span><span>PDF</span><span>MD</span><span>TXT</span><span>CSV</span><span>JSON</span><span>YAML</span><span>TEX</span>
-                </div>
-              </div>
-              <div
-                className={dragActive ? "upload-zone dragging" : "upload-zone"}
-                onDragEnter={(event) => { event.preventDefault(); setDragActive(true); }}
-                onDragOver={(event) => event.preventDefault()}
-                onDragLeave={() => setDragActive(false)}
-                onDrop={handleDrop}
-              >
-                <input
-                  ref={folderInputRef}
-                  className="visually-hidden"
-                  type="file"
-                  multiple
-                  onChange={handleFileChange}
-                  {...folderInputProps}
-                />
-                <input
-                  ref={documentInputRef}
-                  className="visually-hidden"
-                  type="file"
-                  multiple
-                  accept=".docx,.pdf,.md,.txt,.csv,.json,.yaml,.yml,.tex,.sql"
-                  onChange={handleFileChange}
-                />
-                <div className="upload-symbol"><span>+</span></div>
-                <h3>{isParsing ? "正在读取与归类……" : "拖拽实习文件夹或总结文档"}</h3>
-                <p>单次最多 500 个文件，单文件不超过 30 MB</p>
-                <div className="upload-actions">
-                  <button type="button" onClick={() => folderInputRef.current?.click()} disabled={isParsing}>选择文件夹</button>
-                  <button type="button" className="secondary" onClick={() => documentInputRef.current?.click()} disabled={isParsing}>上传总结文档</button>
-                </div>
-                <small>无法读取的二进制文件仍会依据文件夹和文件名归类，并标记为待确认。</small>
-              </div>
-            </div>
-
-            {importError && <div className="import-error">{importError}</div>}
-
-            {importedInternships.length > 0 && (
-              <div className="import-results">
-                <div className="result-summary">
-                  <div>
-                    <span className="step">AUTO CLASSIFICATION RESULT</span>
-                    <h2>识别出 {importedInternships.length} 段实习经历</h2>
-                    <p>请检查公司、岗位、时间及每个 STAR 条目；确认后会保存到本设备，并立即参与 JD 定制。</p>
-                  </div>
-                  <div className="result-actions"><button className="export-button" type="button" onClick={confirmToKnowledgeLibrary}>确认并写入经历库 →</button><button className="export-button secondary" type="button" onClick={downloadImportResult}>导出候选 JSON ↓</button></div>
-                </div>
-                {libraryMessage && <div className="library-message">{libraryMessage}</div>}
-                <div className="import-card-grid">
-                  {importedInternships.map((item, index) => (
-                    <article className={item.included ? "import-card" : "import-card excluded"} key={item.id}>
-                      <div className="import-card-top">
-                        <span>{String(index + 1).padStart(2, "0")}</span>
-                        <label>
-                          <input type="checkbox" checked={item.included} onChange={() => toggleImported(item.id)} />
-                          归入知识库
-                        </label>
-                      </div>
-                      <div className="editable-fields">
-                        <label>公司 / 组织<input value={item.company} onChange={(event) => updateImported(item.id, "company", event.target.value)} /></label>
-                        <label>岗位<input value={item.role} onChange={(event) => updateImported(item.id, "role", event.target.value)} /></label>
-                        <label>时间<input value={item.period} onChange={(event) => updateImported(item.id, "period", event.target.value)} /></label>
-                      </div>
-                      <div className="confidence-line"><span className={`confidence confidence-${item.confidence}`}>识别置信度 · {item.confidence}</span><em>{item.files.length} 个文件</em></div>
-                      <div className="extracted-bullets">
-                        <h4>提取的职责与成果</h4>
-                        <ul>{item.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>
-                      </div>
-                      <div className="candidate-entry-list">
-                        <h4>自动拆分的经历条目 · {item.entries.length}</h4>
-                        {item.entries.map((entry) => <article className={entry.included ? "candidate-entry" : "candidate-entry excluded"} key={entry.id}>
-                          <label className="entry-toggle"><input type="checkbox" checked={entry.included} onChange={() => toggleEntry(item.id, entry.id)} />写入正式经历库</label>
-                          <label>项目 / 经历标题<input value={entry.title} onChange={(event) => updateEntry(item.id, entry.id, "title", event.target.value)} /></label>
-                          <label>情境与任务<textarea value={entry.situation} onChange={(event) => updateEntry(item.id, entry.id, "situation", event.target.value)} /></label>
-                          <label>关键行动<textarea value={entry.action} onChange={(event) => updateEntry(item.id, entry.id, "action", event.target.value)} /></label>
-                          <label>成果与业务意义<textarea value={entry.result} onChange={(event) => updateEntry(item.id, entry.id, "result", event.target.value)} /></label>
-                          <div className="entry-audit"><span>核验状态 · {entry.evidenceStatus}</span><span>个人归属 · {entry.ownership}</span><span>来源 · {entry.sourceFiles.length} 个文件</span></div>
-                        </article>)}
-                      </div>
-                      <details>
-                        <summary>查看来源文件</summary>
-                        <ul>{item.files.slice(0, 18).map((file) => <li key={file}>{file}</li>)}</ul>
-                      </details>
-                      <div className="tag-list neutral">{item.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="knowledge-toolbar">
-              <div><span className="step">CURRENT EVIDENCE LIBRARY</span><p>正式经历库：预置 {stories.length} 条，本设备新增 {visibleLocalStories.length} 条；Appen 已合并为 4 条岗位化经历，全部参与 JD 匹配。</p></div>
-              <div className="knowledge-tools"><input aria-label="搜索经历" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索 SQL、供应链、A/B 实验……" /><input ref={knowledgeFileInputRef} className="visually-hidden" type="file" accept=".json" onChange={importKnowledgeLibrary} /><button type="button" onClick={() => knowledgeFileInputRef.current?.click()}>导入</button><button type="button" onClick={exportKnowledgeLibrary} disabled={!localStories.length}>导出</button></div>
-            </div>
-            {libraryMessage && <div className="library-message">{libraryMessage}</div>}
-            <div className="knowledge-grid">
-              {filteredStories.map((story, index) => (
-                <article className="knowledge-card" key={story.id}>
-                  <div className="card-number">{String(index + 1).padStart(2, "0")}</div>
-                  <div className="story-meta"><span>{story.company}</span><em className={story.status === "已核验" ? "verified" : ""}>{story.status}</em></div>
-                  <h2>{story.title}</h2>
-                  <p className="card-role">{story.role} · {story.period}</p>
-                  <div className="star-lines">
-                    <p><b>业务场景</b>{story.situation}</p>
-                    <p><b>核心动作</b>{story.action}</p>
-                    <p><b>产出价值</b>{story.result}</p>
-                    {story.learning && <p><b>能力沉淀</b>{story.learning}</p>}
-                  </div>
-                  <div className="tag-list neutral">{story.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-                  {story.id.startsWith("LOCAL-") && <button className="remove-story" type="button" onClick={() => removeLocalStory(story.id)}>从本地经历库删除</button>}
-                </article>
-              ))}
-            </div>
-          </section>
+        {/* ====================================================================
+            04. 2028 MULTI-OFFER PIPELINE KANBAN (`#pipeline`)
+        ==================================================================== */}
+        {view === "pipeline" && (
+          <OfferPipelinePanel
+            applications={applications}
+            onChangeApplications={setApplications}
+            onTailorForJob={(targetRole, hint) => {
+              setRole(targetRole);
+              setTargetJobHint(hint);
+              if (!jd.trim()) setJd(roleProfiles[targetRole].sample);
+              setAnalyzed(true);
+              setResultTab("resume");
+              navigateView("workbench");
+            }}
+            onPracticeForTrack={(targetRole) => {
+              const studyTrack = roleProfiles[targetRole].primaryStudyTracks[0];
+              setStudyRoute({ kind: "interview", track: studyTrack, sub: "bank" });
+              navigateView("study", `#bank/${studyTrack}`);
+            }}
+            onBrowseMarket={() => navigateView("market")}
+          />
         )}
 
-        {view === "files" && (
-          <section className="files-section">
-            <div className="files-intro">
-              <span className="step">DELIVERABLES</span>
-              <h2>从完整项目复盘到可投递简历</h2>
-              <p>先阅读每段实习的全景报告，再用项目运营手册准备完整生命周期、90 秒主回答与二次追问。Markdown 文件可下载后继续批注；上传材料仍只在当前浏览器内解析。</p>
-            </div>
-            <div className="file-list">
-              {downloads.map((file, index) => (
-                <a href={file.href} download className="file-row" key={file.href}>
-                  <span className="file-index">{String(index + 1).padStart(2, "0")}</span>
-                  <div><strong>{file.title}</strong><p>{file.detail}</p></div>
-                  <em>{file.kind}</em>
-                  <span className="download-arrow">↓</span>
-                </a>
-              ))}
-            </div>
-            <div className="privacy-callout">
-              <strong>隐私提示</strong>
-              <p>网站不包含原始实习文件、客户名称、供应商价格或内部人员信息。若未来公开部署，建议继续保持“只发布汇总证据”的原则。</p>
-            </div>
-          </section>
-        )}
-
+        {/* ====================================================================
+            05. CURATED JOB MARKET (`#market` · 195 Jobs + 1-Click Add to Kanban)
+        ==================================================================== */}
         {view === "market" && (
           <section className="market-section">
             <div className="market-hero">
               <div>
-                <span className="step">JOB MARKET · 2028 MASTER</span>
-                <h2>求职市场</h2>
-                <p>以统计学硕士、汽车项目管理与数据化运营能力为核心，从 {opportunityMarketMeta.sourceCount.toLocaleString()} 条校招与内推记录中精选 {opportunityMarketMeta.total} 个岗位族。当前主投日常实习，并跟踪转正实习与校招机会。</p>
+                <span className="step">JOB MARKET · 2028 MASTER · 195 CURATED OPPORTUNITIES</span>
+                <h2>精选求职市场（一键联动投递看板与简历定制）</h2>
+                <p>
+                  以统计学硕士、汽车量产项目管理与数据化运营能力为核心，从 {opportunityMarketMeta.sourceCount.toLocaleString()} 条记录中精选 {opportunityMarketMeta.total} 个岗位族 + {marketJobs.length} 个校招靶心 + {bossMarketMeta.total} 个 BOSS 高胜率日常实习。任一卡片可<strong>一键加入 28 届投递看板</strong>或<strong>直接定制该岗简历</strong>。
+                </p>
               </div>
               <div className="market-score-note">
-                <strong>评分逻辑</strong>
-                <p>岗位相关性优先于企业名气：制造业 PM/PMO、采购供应链、生产质量计划和业务运营优先；数据技能作为流程、判断与协同工具。</p>
-                <small>岗位池更新至 {opportunityMarketMeta.sourceDate}</small>
+                <strong>多 Offer 选岗逻辑</strong>
+                <p>岗位证据相关性优先于虚名：先用高匹配日常/暑期实习锁定转正保底，再在 28 届提前批横扫制造业 PM/供应链与互联网数据/AI 运营。</p>
+                <small>岗位库基准更新至 {opportunityMarketMeta.sourceDate}</small>
               </div>
             </div>
 
             <div className="market-source-tabs three" aria-label="岗位来源">
               <button type="button" className={marketSource === "opportunity" ? "active opportunity" : "opportunity"} onClick={() => setMarketSource("opportunity")}>
-                <span>个人岗位池</span><strong>{opportunityMarketMeta.total}</strong><small>日常实习 / 转正实习 / 校招</small>
+                <span>个人精选岗位池</span><strong>{opportunityMarketMeta.total}</strong><small>日常实习 / 转正实习 / 校招</small>
               </button>
               <button type="button" className={marketSource === "campus" ? "active" : ""} onClick={() => setMarketSource("campus")}>
-                <span>校招精选</span><strong>{marketJobs.length}</strong><small>校招表与官方投递入口</small>
+                <span>校招精选名企</span><strong>{marketJobs.length}</strong><small>A/B/C 梯度与官方投递直链</small>
               </button>
               <button type="button" className={marketSource === "boss" ? "active boss" : "boss"} onClick={() => setMarketSource("boss")}>
-                <span>BOSS 日常实习</span><strong>{bossMarketMeta.total}</strong><small>按 JD 胜率排序的在招机会</small>
+                <span>BOSS 高胜率实习</span><strong>{bossMarketMeta.total}</strong><small>按 JD 证据胜率排序直链</small>
               </button>
             </div>
 
             {marketSource === "opportunity" && (
               <div className="opportunity-market-panel">
-                <div className="candidate-positioning">
-                  <div><span>YOUR POSITIONING</span><h3>统计学硕士 × 制造业业务项目</h3><p>不把你限制在纯数分岗位：优先选择能够使用数据做进度、成本、质量、供应和运营判断的 PM、采购、供应链、生产计划、质量项目及业务运营岗位。</p></div>
-                  <div className="candidate-status"><strong>2028.06</strong><small>预计毕业</small><b>日常实习主投</b></div>
-                </div>
-
                 <div className="recruitment-overview">
                   {(["日常实习", "转正实习", "校招/秋招"] as RecruitmentNature[]).map((nature, index) => {
                     const count = opportunityJobs.filter((job) => job.recruitment === nature).length;
-                    const note = nature === "日常实习" ? "当前重点投递；优先确认到岗周期" : nature === "转正实习" ? "确认是否接受2028届及留用批次" : "2027岗位主要用于市场跟踪";
-                    return <button type="button" className={opportunityRecruitment === nature ? "active" : ""} key={nature} onClick={() => setOpportunityRecruitment(opportunityRecruitment === nature ? "all" : nature)}><span>0{index + 1}</span><div><strong>{nature}</strong><small>{note}</small></div><b>{count}</b></button>;
+                    const note = nature === "日常实习" ? "当前积累筹码重点" : nature === "转正实习" ? "冲击 28 届暑期留用保底" : "28 届提前批与秋招靶心跟踪";
+                    return (
+                      <button
+                        type="button"
+                        className={opportunityRecruitment === nature ? "active" : ""}
+                        key={nature}
+                        onClick={() => setOpportunityRecruitment(opportunityRecruitment === nature ? "all" : nature)}
+                      >
+                        <span>0{index + 1}</span>
+                        <div><strong>{nature}</strong><small>{note}</small></div>
+                        <b>{count}</b>
+                      </button>
+                    );
                   })}
                 </div>
 
@@ -953,37 +1378,72 @@ export function ResumeWorkbench() {
                   <button type="button" onClick={() => { setOpportunityRecruitment("all"); setOpportunityPriority("all"); setOpportunityDirection("all"); setOpportunityFocus("all"); setOpportunityQuery(""); }}>重置</button>
                 </div>
 
-                <div className="market-result-line"><p>当前显示 <strong>{filteredOpportunityJobs.length}</strong> / {opportunityMarketMeta.total} 个岗位族</p><span>成长制造与中小机会共 {opportunityJobs.filter((job) => job.companyFocus !== "头部平台").length} 个 · 按适配度排序</span></div>
-
                 {(["P0 精准投递", "P1 重点海投", "P2 补量/观察"] as OpportunityPriority[]).map((priority) => {
                   const jobs = filteredOpportunityJobs.filter((job) => job.priority === priority);
                   if (!jobs.length) return null;
-                  const detail = priority === "P0 精准投递" ? "优先逐个改简历并尽快投递" : priority === "P1 重点海投" ? "能力可迁移，建议批量投递并根据反馈迭代" : "补充样本或跟踪未来批次，注意毕业年份限制";
-                  return <section className={`opportunity-priority-section priority-${priority.slice(1,2)}`} key={priority}>
-                    <div className="market-tier-heading"><span>{priority.slice(0,2)}</span><div><h3>{priority}</h3><p>{detail}</p></div><b>{jobs.length} 个</b></div>
-                    <div className="opportunity-job-list">
-                      {jobs.map((job) => <article className="opportunity-job-row" key={job.id}>
-                        <div className="opportunity-score"><strong>{job.fitScore}</strong><small>适配度</small></div>
-                        <div className="opportunity-company"><div><span>{job.recruitment}</span><em>{job.companyFocus}</em></div><h3>{job.company}</h3><p>{job.role}</p></div>
-                        <div className="opportunity-meta"><span>{job.direction}</span><p>地点 · {job.location}</p><small>{job.graduationRisk}</small></div>
-                        <div className="opportunity-match"><p>{job.reason}</p><div>{job.evidence.map((item) => <span key={item}>{item}</span>)}</div></div>
-                        <div className="opportunity-action"><small>{job.source}<br />更新 {job.updated}</small><a href={job.applyUrl} target="_blank" rel="noreferrer">查看岗位 ↗</a></div>
-                      </article>)}
-                    </div>
-                  </section>;
+                  const pShort = priority.slice(0, 2) as "P0" | "P1" | "P2";
+                  return (
+                    <section className={`opportunity-priority-section priority-${priority.slice(1, 2)}`} key={priority}>
+                      <div className="market-tier-heading">
+                        <span>{pShort}</span>
+                        <div><h3>{priority}</h3><p>支持一键排入投递看板并自动匹配对应赛道简历</p></div>
+                        <b>{jobs.length} 个</b>
+                      </div>
+                      <div className="opportunity-job-list">
+                        {jobs.map((job) => {
+                          const inPipe = isJobInPipeline(job.company, job.role);
+                          const mappedRole = inferRoleIdFromText(`${job.direction} ${job.role}`);
+                          return (
+                            <article className="opportunity-job-row" key={job.id}>
+                              <div className="opportunity-score"><strong>{job.fitScore}</strong><small>适配度</small></div>
+                              <div className="opportunity-company">
+                                <div><span>{job.recruitment}</span><em>{job.companyFocus}</em></div>
+                                <h3>{job.company}</h3>
+                                <p>{job.role}</p>
+                              </div>
+                              <div className="opportunity-meta">
+                                <span>{job.direction}</span>
+                                <p>地点 · {job.location}</p>
+                                <small>{job.graduationRisk}</small>
+                              </div>
+                              <div className="opportunity-match">
+                                <p>{job.reason}</p>
+                                <div>{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
+                              </div>
+                              <div className="opportunity-action">
+                                <button
+                                  type="button"
+                                  className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
+                                  onClick={() =>
+                                    addMarketJobToPipeline({
+                                      company: job.company,
+                                      role: job.role,
+                                      city: job.location,
+                                      batch: job.recruitment === "日常实习" ? "27日常/暑期实习" : job.recruitment === "转正实习" ? "27日常/暑期实习" : "28届正式秋招",
+                                      track: mappedRole,
+                                      priority: pShort,
+                                      fitScore: job.fitScore,
+                                      applyUrl: job.applyUrl,
+                                      reason: job.reason,
+                                    })
+                                  }
+                                >
+                                  {inPipe ? "✓ 已在看板" : "+ 加入看板"}
+                                </button>
+                                <a href={job.applyUrl} target="_blank" rel="noreferrer">官方入口 ↗</a>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
                 })}
-                {!filteredOpportunityJobs.length && <div className="market-empty"><h3>没有符合当前筛选的岗位</h3><p>放宽招聘类型、企业机会或投递优先级后再查看。</p></div>}
-                <div className="market-disclaimer opportunity-disclaimer"><strong>毕业年份与岗位状态说明</strong><p>{opportunityMarketMeta.note}</p></div>
               </div>
             )}
 
             {marketSource === "boss" && (
               <div className="boss-market-panel">
-                <div className="boss-market-intro">
-                  <div><span>BOSS DIRECT · DAILY INTERNSHIP</span><h3>只看日常实习的高胜率岗位池</h3><p>不限制岗位名称，以你的证据覆盖为核心筛选：AUMOVIO 对应项目管理、生产与供应链，适趣 AI 和一知智能对应运营、数据支持与流程岗位。已排除明显正式岗、高年限岗和仅限 2026/2027 届的岗位。</p></div>
-                  <div><strong>{bossMarketMeta.highFit}</strong><small>高胜率匹配</small><strong>{bossMarketMeta.recent}</strong><small>职位详情直链</small></div>
-                </div>
-
                 <div className="market-filters boss-filters">
                   <label>搜索公司/岗位<input value={bossQuery} onChange={(event) => setBossQuery(event.target.value)} placeholder="例如：上海、采购、项目管理" /></label>
                   <label>投递胜率<select value={bossPriority} onChange={(event) => setBossPriority(event.target.value as BossPriority | "all")}><option value="all">全部层级</option><option value="高胜率匹配">高胜率匹配</option><option value="重点海投">重点海投</option><option value="补量尝试">补量尝试</option></select></label>
@@ -992,114 +1452,344 @@ export function ResumeWorkbench() {
                   <button type="button" onClick={() => { setBossPriority("all"); setBossTrack("all"); setBossCity("all"); setBossQuery(""); }}>重置</button>
                 </div>
 
-                <div className="market-result-line">
-                  <p>当前显示 <strong>{filteredBossJobs.length}</strong> / {bossMarketMeta.total} 个 BOSS 岗位</p>
-                  <span>全部为日常实习 · 核验于 {bossMarketMeta.sourceDate} · 按 JD 适配度排序</span>
-                </div>
-
                 {(["高胜率匹配", "重点海投", "补量尝试"] as BossPriority[]).map((priority) => {
                   const jobs = filteredBossJobs.filter((job) => job.priority === priority);
                   if (!jobs.length) return null;
-                  const detail = priority === "高胜率匹配" ? "JD 与现有经历形成直接证据链，建议逐岗定制后优先沟通" : priority === "重点海投" ? "核心能力可迁移，建议按岗位方向批量投递并迭代反馈" : "门槛较低或方向相邻，用于补充投递量并验证市场反馈";
+                  const pCode = priority === "高胜率匹配" ? "P0" : priority === "重点海投" ? "P1" : "P2";
                   return (
                     <section className={`boss-priority-section boss-${priority}`} key={priority}>
-                      <div className="market-tier-heading"><span>{priority === "高胜率匹配" ? "P0" : priority === "重点海投" ? "P1" : "P2"}</span><div><h3>{priority}</h3><p>{detail}</p></div><b>{jobs.length} 个</b></div>
+                      <div className="market-tier-heading"><span>{pCode}</span><div><h3>{priority}</h3><p>日常实习快速拿面筹码池</p></div><b>{jobs.length} 个</b></div>
                       <div className="market-job-grid">
-                        {jobs.map((job) => (
-                          <article className="market-job-card boss-job-card" key={job.id}>
-                            <div className="market-card-top"><div><span>{job.track}</span><em>{job.availability}</em></div><div className="market-fit-score"><strong>{job.fitScore}</strong><small>JD适配</small></div></div>
-                            <h3>{job.company}</h3><p className="market-role">{job.role}</p>
-                            <p className="boss-salary">{job.salary}</p>
-                            <div className="market-metrics"><span><small>类型</small><b>日常实习</b></span><span><small>规模</small><b>{job.companySize}</b></span><span><small>城市</small><b>{job.city.split("·")[0]}</b></span></div>
-                            <p className="market-location">工作地点 · {job.city}</p>
-                            <div className="market-reason"><strong>为什么值得投</strong><p>{job.reason}</p></div>
-                            <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
-                            <p className="boss-gap"><strong>投前动作：</strong>{job.gap}</p>
-                            <div className="market-card-footer"><small>{job.availability} · 核验 {bossMarketMeta.sourceDate}</small><a href={job.bossUrl} target="_blank" rel="noreferrer">打开职位详情 ↗</a></div>
-                          </article>
-                        ))}
+                        {jobs.map((job) => {
+                          const inPipe = isJobInPipeline(job.company, job.role);
+                          const mappedRole = inferRoleIdFromText(`${job.track} ${job.role}`);
+                          return (
+                            <article className="market-job-card boss-job-card" key={job.id}>
+                              <div className="market-card-top"><div><span>{job.track}</span><em>{job.availability}</em></div><div className="market-fit-score"><strong>{job.fitScore}</strong><small>JD适配</small></div></div>
+                              <h3>{job.company}</h3><p className="market-role">{job.role}</p>
+                              <p className="boss-salary">{job.salary}</p>
+                              <p className="market-location">工作地点 · {job.city}</p>
+                              <div className="market-reason"><strong>为什么值得投</strong><p>{job.reason}</p></div>
+                              <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
+                              <p className="boss-gap"><strong>投前动作：</strong>{job.gap}</p>
+                              <div className="market-card-footer">
+                                <button
+                                  type="button"
+                                  className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
+                                  onClick={() =>
+                                    addMarketJobToPipeline({
+                                      company: job.company,
+                                      role: job.role,
+                                      city: job.city,
+                                      batch: "27日常/暑期实习",
+                                      track: mappedRole,
+                                      priority: pCode,
+                                      fitScore: job.fitScore,
+                                      applyUrl: job.bossUrl,
+                                      reason: job.gap,
+                                    })
+                                  }
+                                >
+                                  {inPipe ? "✓ 已在看板" : "+ 加入看板"}
+                                </button>
+                                <a href={job.bossUrl} target="_blank" rel="noreferrer">职位直链 ↗</a>
+                              </div>
+                            </article>
+                          );
+                        })}
                       </div>
                     </section>
                   );
                 })}
-                {!filteredBossJobs.length && <div className="market-empty"><h3>没有符合当前筛选的岗位</h3><p>放宽城市、方向或投递级别后再查看。</p></div>}
-                <div className="market-disclaimer boss-disclaimer"><strong>岗位状态与“胜率”说明</strong><p>{bossMarketMeta.note} 本页只做筛选与投递辅助，不会自动向招聘方发送简历或消息。</p></div>
               </div>
             )}
 
-            {marketSource === "campus" && <>
+            {marketSource === "campus" && (
+              <>
+                <div className="market-tier-overview">
+                  {(["best", "volume", "safety"] as MarketTier[]).map((tier) => {
+                    const count = marketJobs.filter((job) => job.tier === tier).length;
+                    return (
+                      <button type="button" className={marketTier === tier ? `active tier-${tier}` : `tier-${tier}`} key={tier} onClick={() => setMarketTier(marketTier === tier ? "all" : tier)}>
+                        <span>{marketTierMeta[tier].index}</span>
+                        <div><strong>{marketTierMeta[tier].label}</strong><small>{marketTierMeta[tier].short} · {count} 个</small></div>
+                      </button>
+                    );
+                  })}
+                </div>
 
-            <div className="market-tier-overview">
-              {(["best", "volume", "safety"] as MarketTier[]).map((tier) => {
-                const count = marketJobs.filter((job) => job.tier === tier).length;
-                return (
-                  <button type="button" className={marketTier === tier ? `active tier-${tier}` : `tier-${tier}`} key={tier} onClick={() => setMarketTier(marketTier === tier ? "all" : tier)}>
-                    <span>{marketTierMeta[tier].index}</span>
-                    <div><strong>{marketTierMeta[tier].label}</strong><small>{marketTierMeta[tier].short} · {count} 个</small></div>
-                  </button>
-                );
-              })}
+                <div className="market-filters">
+                  <label>搜索公司/岗位<input value={marketQuery} onChange={(event) => setMarketQuery(event.target.value)} placeholder="例如：上海、数据分析、供应链" /></label>
+                  <label>行业<select value={marketIndustry} onChange={(event) => setMarketIndustry(event.target.value as MarketIndustry | "all")}><option value="all">全部行业</option><option value="互联网">互联网</option><option value="制造业">制造业</option></select></label>
+                  <label>地区<select value={marketRegion} onChange={(event) => setMarketRegion(event.target.value)}><option value="all">全部地区</option><option value="上海">上海</option><option value="浙江">浙江</option><option value="江苏">江苏</option><option value="江浙沪多地">江浙沪多地</option></select></label>
+                  <label>方向<select value={marketRole} onChange={(event) => setMarketRole(event.target.value)}><option value="all">全部方向</option><option value="数据/经营分析">数据/经营分析</option><option value="项目管理/PMO">项目管理/PMO</option><option value="产品/运营">产品/运营</option><option value="风控/策略">风控/策略</option><option value="供应链/质量">供应链/质量</option></select></label>
+                  <button type="button" onClick={() => { setMarketTier("all"); setMarketIndustry("all"); setMarketRegion("all"); setMarketRole("all"); setMarketQuery(""); }}>重置</button>
+                </div>
+
+                {(["best", "volume", "safety"] as MarketTier[]).map((tier) => {
+                  const jobs = filteredMarketJobs.filter((job) => job.tier === tier);
+                  if (!jobs.length || (marketTier !== "all" && marketTier !== tier)) return null;
+                  const meta = marketTierMeta[tier];
+                  const pCode = tier === "best" ? "P0" : tier === "volume" ? "P1" : "P2";
+                  return (
+                    <section className={`market-tier-section tier-${tier}`} key={tier}>
+                      <div className="market-tier-heading">
+                        <span>{meta.index}</span>
+                        <div><h3>{meta.label}</h3><p>{meta.description}</p></div>
+                        <b>{jobs.length} 个</b>
+                      </div>
+                      <div className="market-job-grid">
+                        {jobs.map((job) => {
+                          const inPipe = isJobInPipeline(job.company, job.role);
+                          const mappedRole = inferRoleIdFromText(`${job.roleFamily} ${job.role}`);
+                          return (
+                            <article className="market-job-card" key={job.id}>
+                              <div className="market-card-top">
+                                <div><span>{job.industry}</span><em>{job.region}</em></div>
+                                <div className="market-fit-score"><strong>{job.fitScore}</strong><small>适配度</small></div>
+                              </div>
+                              <h3>{job.company}</h3>
+                              <p className="market-role">{job.role}</p>
+                              <div className="market-metrics">
+                                <span><small>专业匹配</small><b>{job.professionalScore}%</b></span>
+                                <span><small>压力预估</small><b>{job.pressure}</b></span>
+                                <span><small>薪资层级</small><b>{job.salary}</b></span>
+                              </div>
+                              <p className="market-location">工作地点 · {job.location}</p>
+                              <div className="market-reason"><strong>推荐理由</strong><p>{job.reason}</p></div>
+                              <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
+                              <div className="market-card-footer">
+                                <button
+                                  type="button"
+                                  className={`mkt-pipe-btn ${inPipe ? "added" : ""}`}
+                                  onClick={() =>
+                                    addMarketJobToPipeline({
+                                      company: job.company,
+                                      role: job.role,
+                                      city: job.location,
+                                      batch: "28届正式秋招",
+                                      track: mappedRole,
+                                      priority: pCode,
+                                      fitScore: job.fitScore,
+                                      applyUrl: job.applyUrl,
+                                      reason: job.reason,
+                                    })
+                                  }
+                                >
+                                  {inPipe ? "✓ 已在看板" : "+ 加入看板"}
+                                </button>
+                                <a href={job.applyUrl} target="_blank" rel="noreferrer">前往投递 ↗</a>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
+                <div className="market-disclaimer">
+                  <strong>使用说明</strong>
+                  <p>{marketMethodology.pressureNote}</p>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {/* ====================================================================
+            06. EVIDENCE LIBRARY & DELIVERABLES (`#archive`)
+        ==================================================================== */}
+        {view === "archive" && (
+          <section className="knowledge-section">
+            <div className="archive-subtabs">
+              <button
+                type="button"
+                className={archiveSubTab === "evidence" ? "active" : ""}
+                onClick={() => setArchiveSubTab("evidence")}
+              >
+                01 实习与项目证据库（{allStories.length} 条 STAR + 材料拖拽归档）
+              </button>
+              <button
+                type="button"
+                className={archiveSubTab === "files" ? "active" : ""}
+                onClick={() => setArchiveSubTab("files")}
+              >
+                02 全景复盘报告与 Overleaf 简历包（{downloads.length} 份）
+              </button>
             </div>
 
-            <div className="market-filters">
-              <label>搜索公司/岗位<input value={marketQuery} onChange={(event) => setMarketQuery(event.target.value)} placeholder="例如：上海、数据分析、供应链" /></label>
-              <label>行业<select value={marketIndustry} onChange={(event) => setMarketIndustry(event.target.value as MarketIndustry | "all")}><option value="all">全部行业</option><option value="互联网">互联网</option><option value="制造业">制造业</option></select></label>
-              <label>地区<select value={marketRegion} onChange={(event) => setMarketRegion(event.target.value)}><option value="all">全部地区</option><option value="上海">上海</option><option value="浙江">浙江</option><option value="江苏">江苏</option><option value="江浙沪多地">江浙沪多地</option></select></label>
-              <label>方向<select value={marketRole} onChange={(event) => setMarketRole(event.target.value)}><option value="all">全部方向</option><option value="数据/经营分析">数据/经营分析</option><option value="项目管理/PMO">项目管理/PMO</option><option value="产品/运营">产品/运营</option><option value="风控/策略">风控/策略</option><option value="供应链/质量">供应链/质量</option></select></label>
-              <button type="button" onClick={() => { setMarketTier("all"); setMarketIndustry("all"); setMarketRegion("all"); setMarketRole("all"); setMarketQuery(""); }}>重置</button>
-            </div>
-
-            <div className="market-result-line">
-              <p>当前显示 <strong>{filteredMarketJobs.length}</strong> 个岗位方向</p>
-              <span>薪资均未披露具体数值；展示的是相对市场层级</span>
-            </div>
-
-            {(["best", "volume", "safety"] as MarketTier[]).map((tier) => {
-              const jobs = filteredMarketJobs.filter((job) => job.tier === tier);
-              if (!jobs.length || (marketTier !== "all" && marketTier !== tier)) return null;
-              const meta = marketTierMeta[tier];
-              return (
-                <section className={`market-tier-section tier-${tier}`} key={tier}>
-                  <div className="market-tier-heading">
-                    <span>{meta.index}</span>
-                    <div><h3>{meta.label}</h3><p>{meta.description}</p></div>
-                    <b>{jobs.length} 个</b>
+            {archiveSubTab === "files" ? (
+              <div className="files-section">
+                <div className="files-intro">
+                  <span className="step">DELIVERABLES & OVERLEAF LATEX PACKAGES</span>
+                  <h2>四段实习全景报告、项目运营手册与可编译简历包</h2>
+                  <p>先阅读全景报告掌握业务全貌，再用项目手册准备 90 秒主回答与二次追问防线。所有报告均已做客户与单价脱敏保护。</p>
+                </div>
+                <div className="file-list">
+                  {downloads.map((file, index) => (
+                    <a href={file.href} download className="file-row" key={file.href}>
+                      <span className="file-index">{String(index + 1).padStart(2, "0")}</span>
+                      <div><strong>{file.title}</strong><p>{file.detail}</p></div>
+                      <em>{file.kind}</em>
+                      <span className="download-arrow">↓</span>
+                    </a>
+                  ))}
+                </div>
+                <div className="privacy-callout">
+                  <strong>隐私与合规边界</strong>
+                  <p>遵循公开部署脱敏准则：仅展示汇总效能指标与方法论，不含客户原名、供应商底价、内部人员姓名与未公开机密字段。</p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="archive-layout">
+                  <div className="archive-copy">
+                    <span className="step">LOCAL MATERIAL INTAKE</span>
+                    <h2>新增实习文件夹？拖入自动拆解为 STAR 证据</h2>
+                    <p>2027 年新完成的日常/暑期实习周报或总结文档，可直接拖入右侧在浏览器本地解析，审核后一键并入正式经历库参与 JD 匹配与一页简历排版。</p>
+                    <div className="format-list">
+                      <span>DOCX</span><span>PDF</span><span>MD</span><span>TXT</span><span>CSV</span><span>JSON</span><span>YAML</span><span>TEX</span>
+                    </div>
                   </div>
-                  <div className="market-job-grid">
-                    {jobs.map((job) => (
-                      <article className="market-job-card" key={job.id}>
-                        <div className="market-card-top">
-                          <div><span>{job.industry}</span><em>{job.region}</em></div>
-                          <div className="market-fit-score"><strong>{job.fitScore}</strong><small>适配度</small></div>
+                  <div
+                    className={dragActive ? "upload-zone dragging" : "upload-zone"}
+                    onDragEnter={(event) => { event.preventDefault(); setDragActive(true); }}
+                    onDragOver={(event) => event.preventDefault()}
+                    onDragLeave={() => setDragActive(false)}
+                    onDrop={handleDrop}
+                  >
+                    <input ref={folderInputRef} className="visually-hidden" type="file" multiple onChange={handleFileChange} {...folderInputProps} />
+                    <input ref={documentInputRef} className="visually-hidden" type="file" multiple accept=".docx,.pdf,.md,.txt,.csv,.json,.yaml,.yml,.tex,.sql" onChange={handleFileChange} />
+                    <div className="upload-symbol"><span>+</span></div>
+                    <h3>{isParsing ? "正在本地读取与归类……" : "拖拽新实习文件夹或总结文档"}</h3>
+                    <p>单次最多 500 个文件，单文件不超过 30 MB</p>
+                    <div className="upload-actions">
+                      <button type="button" onClick={() => folderInputRef.current?.click()} disabled={isParsing}>选择文件夹</button>
+                      <button type="button" className="secondary" onClick={() => documentInputRef.current?.click()} disabled={isParsing}>上传总结文档</button>
+                    </div>
+                  </div>
+                </div>
+
+                {importError && <div className="import-error">{importError}</div>}
+
+                {importedInternships.length > 0 && (
+                  <div className="import-results">
+                    <div className="result-summary">
+                      <div>
+                        <span className="step">AUTO CLASSIFICATION RESULT</span>
+                        <h2>识别出 {importedInternships.length} 段候选实习经历</h2>
+                        <p>确认后将保存到本设备 IndexedDB，并自动参与 JD 定制与模拟面试弹药提示。</p>
+                      </div>
+                      <div className="result-actions">
+                        <button className="export-button" type="button" onClick={confirmToKnowledgeLibrary}>确认并写入正式经历库 →</button>
+                      </div>
+                    </div>
+                    <div className="import-card-grid">
+                      {importedInternships.map((item, index) => (
+                        <article className={item.included ? "import-card" : "import-card excluded"} key={item.id}>
+                          <div className="import-card-top">
+                            <span>{String(index + 1).padStart(2, "0")}</span>
+                            <label><input type="checkbox" checked={item.included} onChange={() => toggleImported(item.id)} />归入知识库</label>
+                          </div>
+                          <div className="editable-fields">
+                            <label>公司 / 组织<input value={item.company} onChange={(event) => updateImported(item.id, "company", event.target.value)} /></label>
+                            <label>岗位<input value={item.role} onChange={(event) => updateImported(item.id, "role", event.target.value)} /></label>
+                            <label>时间<input value={item.period} onChange={(event) => updateImported(item.id, "period", event.target.value)} /></label>
+                          </div>
+                          <div className="candidate-entry-list">
+                            <h4>拆分的 STAR 条目 · {item.entries.length}</h4>
+                            {item.entries.map((entry) => (
+                              <article className={entry.included ? "candidate-entry" : "candidate-entry excluded"} key={entry.id}>
+                                <label className="entry-toggle"><input type="checkbox" checked={entry.included} onChange={() => toggleEntry(item.id, entry.id)} />写入正式经历库</label>
+                                <label>标题<input value={entry.title} onChange={(event) => updateEntry(item.id, entry.id, "title", event.target.value)} /></label>
+                                <label>情境与任务<textarea value={entry.situation} onChange={(event) => updateEntry(item.id, entry.id, "situation", event.target.value)} /></label>
+                                <label>关键行动<textarea value={entry.action} onChange={(event) => updateEntry(item.id, entry.id, "action", event.target.value)} /></label>
+                                <label>成果<textarea value={entry.result} onChange={(event) => updateEntry(item.id, entry.id, "result", event.target.value)} /></label>
+                              </article>
+                            ))}
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="knowledge-toolbar">
+                  <div>
+                    <span className="step">INTERNSHIP STAR EVIDENCE LIBRARY · 实习经历专区</span>
+                    <p>内置 4 段高质量实习（{stories.length} 条 STAR），本设备新增 {visibleLocalStories.length} 条；每条卡片均已绑定情景研习室实训课题。</p>
+                  </div>
+                  <div className="knowledge-tools">
+                    <input aria-label="搜索经历" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索 SQL、W-HUD、Appen、A/B 实验……" />
+                    <input ref={knowledgeFileInputRef} className="visually-hidden" type="file" accept=".json" onChange={importKnowledgeLibrary} />
+                    <button type="button" onClick={() => knowledgeFileInputRef.current?.click()}>导入 JSON</button>
+                    <button type="button" onClick={exportKnowledgeLibrary} disabled={!localStories.length}>导出新增</button>
+                  </div>
+                </div>
+                {libraryMessage && <div className="library-message">{libraryMessage}</div>}
+
+                <div className="knowledge-grid">
+                  {filteredStories.map((story, index) => (
+                    <article className="knowledge-card" key={story.id}>
+                      <div className="card-number">{String(index + 1).padStart(2, "0")}</div>
+                      <div className="story-meta">
+                        <span>{story.company}</span>
+                        <em className={story.status === "已核验" ? "verified" : ""}>{story.status}</em>
+                      </div>
+                      <h2>{story.title}</h2>
+                      <p className="card-role">{story.role} · {story.period}</p>
+                      <div className="star-lines">
+                        <p><b>业务场景</b>{story.situation}</p>
+                        <p><b>核心动作</b>{story.action}</p>
+                        <p><b>强结果版</b>{story.result}</p>
+                        <p><b>安全口径</b>{story.safeResult}</p>
+                        {story.learning && <p><b>方法沉淀</b>{story.learning}</p>}
+                      </div>
+                      <div className="tag-list neutral">{story.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                      {story.studyLinks && story.studyLinks.length > 0 && (
+                        <div className="story-bridge-links">
+                          {story.studyLinks.map((link) => (
+                            <button key={link.label} type="button" onClick={() => openStudyBridge(link)}>
+                              {link.label} →
+                            </button>
+                          ))}
                         </div>
-                        <h3>{job.company}</h3>
-                        <p className="market-role">{job.role}</p>
-                        <div className="market-metrics">
-                          <span><small>专业匹配</small><b>{job.professionalScore}%</b></span>
-                          <span><small>压力预估</small><b>{job.pressure}</b></span>
-                          <span><small>薪资层级</small><b>{job.salary}</b></span>
+                      )}
+                      {story.id.startsWith("LOCAL-") && (
+                        <button className="remove-story" type="button" onClick={() => removeLocalStory(story.id)}>
+                          从本地经历库删除
+                        </button>
+                      )}
+                    </article>
+                  ))}
+                </div>
+
+                {/* Strictly Separated Project Experiences Section */}
+                <div className="project-archive-section">
+                  <span className="step">INDEPENDENT PROJECT EXPERIENCES · 独立项目经历专区（严禁与实习混淆）</span>
+                  <h3>项目经历（按目标岗位在一页式简历中独立分栏展示）</h3>
+                  <div className="knowledge-grid">
+                    {projectExperiences.map((proj) => (
+                      <article className="knowledge-card" key={proj.id}>
+                        <div className="story-meta">
+                          <span>项目经历 · 独立栏目</span>
+                          <em className="verified">边界清晰</em>
                         </div>
-                        <p className="market-location">工作地点 · {job.location}</p>
-                        <div className="market-reason"><strong>推荐理由</strong><p>{job.reason}</p></div>
-                        <div className="market-evidence">{job.evidence.map((item) => <span key={item}>{item}</span>)}</div>
-                        <div className="market-card-footer">
-                          <small>{job.source} · {job.updated}</small>
-                          <a href={job.applyUrl} target="_blank" rel="noreferrer">前往投递 ↗</a>
+                        <h2>{proj.name}</h2>
+                        <p className="card-role">{proj.role} · {proj.period}</p>
+                        <div className="star-lines">
+                          {proj.bullets.map((b, i) => (
+                            <p key={i}><b>要点 0{i + 1}</b>{b}</p>
+                          ))}
+                          <p><b>面试防线</b>{proj.boundaryNote}</p>
                         </div>
+                        <div className="tag-list neutral">{proj.tags.map((t) => <span key={t}>{t}</span>)}</div>
                       </article>
                     ))}
                   </div>
-                </section>
-              );
-            })}
-
-            {!filteredMarketJobs.length && <div className="market-empty"><h3>没有符合当前筛选的岗位</h3><p>放宽地区或岗位方向后再查看。</p></div>}
-
-            <div className="market-disclaimer">
-              <strong>使用说明</strong>
-              <p>{marketMethodology.pressureNote} 投递前请在官方页面再次确认岗位仍开放、毕业时间和专业限制；内推码可能随时间失效。</p>
-            </div>
-            </>}
+                </div>
+              </>
+            )}
           </section>
         )}
       </section>
