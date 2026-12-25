@@ -1,1184 +1,1184 @@
 {
   "version": 1,
-  "syncedAt": "2026-12-23T04:41:46.167Z",
+  "syncedAt": "2026-12-25T07:16:10.739Z",
   "scheduleRule": "每周五 09:00（北京时间）GitHub Actions 自动检索更新",
-  "nextFridaySync": "2026-12-25 09:00 (北京时间 周五)",
+  "nextFridaySync": "2027-01-01 09:00 (北京时间 周五)",
   "summary": {
     "totalChecked": 195,
-    "openCount": 118,
+    "openCount": 113,
     "closedCount": 1,
-    "verifyCount": 76,
-    "newAnnouncementsCount": 23
+    "verifyCount": 81,
+    "newAnnouncementsCount": 21
   },
   "jobStatuses": {
     "opp-001": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.333Z",
+      "checkedAt": "2026-12-25T07:15:28.916Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-002": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.520Z",
+      "checkedAt": "2026-12-25T07:15:28.941Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-003": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:20.522Z",
+      "checkedAt": "2026-12-25T07:15:28.942Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-004": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.525Z",
+      "checkedAt": "2026-12-25T07:15:28.943Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-005": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.527Z",
+      "checkedAt": "2026-12-25T07:15:28.943Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-006": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.531Z",
+      "checkedAt": "2026-12-25T07:15:28.944Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-007": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.533Z",
+      "checkedAt": "2026-12-25T07:15:28.945Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-008": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.535Z",
+      "checkedAt": "2026-12-25T07:15:28.946Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-009": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:20.537Z",
+      "checkedAt": "2026-12-25T07:15:28.946Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-010": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.538Z",
+      "checkedAt": "2026-12-25T07:15:28.947Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-011": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.544Z",
+      "checkedAt": "2026-12-25T07:15:28.948Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-012": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.546Z",
+      "checkedAt": "2026-12-25T07:15:28.949Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-013": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.951Z",
+      "checkedAt": "2026-12-25T07:15:29.833Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-014": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:20.975Z",
+      "checkedAt": "2026-12-25T07:15:30.266Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-015": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.018Z",
+      "checkedAt": "2026-12-25T07:15:30.317Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-016": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.066Z",
+      "checkedAt": "2026-12-25T07:15:30.339Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-017": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.118Z",
+      "checkedAt": "2026-12-25T07:15:30.634Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-018": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.473Z",
+      "checkedAt": "2026-12-25T07:15:30.887Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-019": {
-      "status": "open",
-      "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.479Z",
-      "note": "官方投递入口可正常访问"
+      "status": "verify",
+      "httpCode": 0,
+      "checkedAt": "2026-12-25T07:15:30.910Z",
+      "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-020": {
-      "status": "open",
-      "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.510Z",
-      "note": "官方投递入口可正常访问"
+      "status": "verify",
+      "httpCode": 0,
+      "checkedAt": "2026-12-25T07:15:31.551Z",
+      "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-021": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.669Z",
+      "checkedAt": "2026-12-25T07:15:31.641Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-022": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.755Z",
+      "checkedAt": "2026-12-25T07:15:31.677Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-023": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.783Z",
+      "checkedAt": "2026-12-25T07:15:31.803Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-024": {
       "status": "closed",
       "httpCode": 404,
-      "checkedAt": "2026-12-23T04:41:21.869Z",
+      "checkedAt": "2026-12-25T07:15:31.984Z",
       "note": "招聘页面返回 404（岗位或公告已下线）"
     },
     "opp-025": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.894Z",
+      "checkedAt": "2026-12-25T07:15:32.241Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-026": {
-      "status": "open",
-      "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.922Z",
-      "note": "官方投递入口可正常访问"
+      "status": "verify",
+      "httpCode": 0,
+      "checkedAt": "2026-12-25T07:15:32.252Z",
+      "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-027": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:21.947Z",
+      "checkedAt": "2026-12-25T07:15:32.491Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-028": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.057Z",
+      "checkedAt": "2026-12-25T07:15:32.704Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-029": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:22.153Z",
+      "checkedAt": "2026-12-25T07:15:32.777Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-030": {
-      "status": "open",
-      "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.324Z",
-      "note": "官方投递入口可正常访问"
+      "status": "verify",
+      "httpCode": 0,
+      "checkedAt": "2026-12-25T07:15:32.952Z",
+      "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-031": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.374Z",
+      "checkedAt": "2026-12-25T07:15:33.118Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-032": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.424Z",
+      "checkedAt": "2026-12-25T07:15:33.229Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-033": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.599Z",
+      "checkedAt": "2026-12-25T07:15:33.479Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-034": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.638Z",
+      "checkedAt": "2026-12-25T07:15:34.378Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-035": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.669Z",
+      "checkedAt": "2026-12-25T07:15:34.395Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-036": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.743Z",
+      "checkedAt": "2026-12-25T07:15:34.485Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-037": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.801Z",
+      "checkedAt": "2026-12-25T07:15:34.574Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-038": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.932Z",
+      "checkedAt": "2026-12-25T07:15:34.594Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-039": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:22.963Z",
+      "checkedAt": "2026-12-25T07:15:34.863Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-040": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.005Z",
+      "checkedAt": "2026-12-25T07:15:34.932Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-041": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.024Z",
+      "checkedAt": "2026-12-25T07:15:35.074Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-042": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:23.037Z",
+      "checkedAt": "2026-12-25T07:15:35.182Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-043": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.099Z",
+      "checkedAt": "2026-12-25T07:15:35.448Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-044": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.143Z",
+      "checkedAt": "2026-12-25T07:15:35.933Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-045": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.302Z",
+      "checkedAt": "2026-12-25T07:15:35.963Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-046": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:23.470Z",
+      "checkedAt": "2026-12-25T07:15:36.068Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-047": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.480Z",
+      "checkedAt": "2026-12-25T07:15:36.088Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-048": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.490Z",
+      "checkedAt": "2026-12-25T07:15:36.567Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-049": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.605Z",
+      "checkedAt": "2026-12-25T07:15:36.604Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-050": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.658Z",
+      "checkedAt": "2026-12-25T07:15:36.868Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-051": {
-      "status": "open",
-      "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.737Z",
-      "note": "官方投递入口可正常访问"
+      "status": "verify",
+      "httpCode": 0,
+      "checkedAt": "2026-12-25T07:15:36.938Z",
+      "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-052": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.741Z",
+      "checkedAt": "2026-12-25T07:15:37.023Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-053": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:23.804Z",
+      "checkedAt": "2026-12-25T07:15:37.086Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-054": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.855Z",
+      "checkedAt": "2026-12-25T07:15:37.106Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-055": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.955Z",
+      "checkedAt": "2026-12-25T07:15:37.221Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-056": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:23.978Z",
+      "checkedAt": "2026-12-25T07:15:37.444Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-057": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.201Z",
+      "checkedAt": "2026-12-25T07:15:37.695Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-058": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.217Z",
+      "checkedAt": "2026-12-25T07:15:37.748Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-059": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:24.376Z",
+      "checkedAt": "2026-12-25T07:15:37.989Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-060": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.384Z",
+      "checkedAt": "2026-12-25T07:15:38.172Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-061": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.404Z",
+      "checkedAt": "2026-12-25T07:15:38.498Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-062": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.607Z",
+      "checkedAt": "2026-12-25T07:15:38.611Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-063": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.701Z",
+      "checkedAt": "2026-12-25T07:15:38.752Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-064": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.725Z",
+      "checkedAt": "2026-12-25T07:15:38.838Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-065": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.765Z",
+      "checkedAt": "2026-12-25T07:15:39.191Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-066": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.848Z",
+      "checkedAt": "2026-12-25T07:15:39.230Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-067": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.856Z",
+      "checkedAt": "2026-12-25T07:15:39.339Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-068": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.965Z",
+      "checkedAt": "2026-12-25T07:15:39.453Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-069": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:24.979Z",
+      "checkedAt": "2026-12-25T07:15:39.579Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-070": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:25.059Z",
+      "checkedAt": "2026-12-25T07:15:39.610Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-071": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:25.132Z",
+      "checkedAt": "2026-12-25T07:15:39.849Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-072": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:25.209Z",
+      "checkedAt": "2026-12-25T07:15:39.857Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-073": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:25.324Z",
+      "checkedAt": "2026-12-25T07:15:40.187Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-074": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:25.350Z",
+      "checkedAt": "2026-12-25T07:15:40.527Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-075": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:25.374Z",
+      "checkedAt": "2026-12-25T07:15:40.574Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-076": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:25.544Z",
+      "checkedAt": "2026-12-25T07:15:40.636Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-077": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:25.564Z",
+      "checkedAt": "2026-12-25T07:15:40.879Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-078": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:25.737Z",
+      "checkedAt": "2026-12-25T07:15:41.672Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-079": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:25.778Z",
+      "checkedAt": "2026-12-25T07:15:41.682Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "opp-080": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:25.778Z",
+      "checkedAt": "2026-12-25T07:15:41.682Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-081": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:25.859Z",
+      "checkedAt": "2026-12-25T07:15:42.066Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-082": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:25.899Z",
+      "checkedAt": "2026-12-25T07:15:42.430Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-083": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:25.998Z",
+      "checkedAt": "2026-12-25T07:15:43.123Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-084": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:26.058Z",
+      "checkedAt": "2026-12-25T07:15:43.439Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-085": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:26.242Z",
+      "checkedAt": "2026-12-25T07:15:44.157Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-086": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:26.312Z",
+      "checkedAt": "2026-12-25T07:15:44.180Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-087": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:26.618Z",
+      "checkedAt": "2026-12-25T07:15:44.317Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-088": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:26.746Z",
+      "checkedAt": "2026-12-25T07:15:44.538Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-089": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:26.748Z",
+      "checkedAt": "2026-12-25T07:15:44.623Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-090": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:26.814Z",
+      "checkedAt": "2026-12-25T07:15:44.667Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-091": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:26.936Z",
+      "checkedAt": "2026-12-25T07:15:44.998Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-092": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:27.047Z",
+      "checkedAt": "2026-12-25T07:15:45.260Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-093": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:27.066Z",
+      "checkedAt": "2026-12-25T07:15:45.353Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-094": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.166Z",
+      "checkedAt": "2026-12-25T07:15:45.442Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-095": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:27.302Z",
+      "checkedAt": "2026-12-25T07:15:45.747Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-096": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.332Z",
+      "checkedAt": "2026-12-25T07:15:46.111Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-097": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.434Z",
+      "checkedAt": "2026-12-25T07:15:46.306Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-098": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:27.456Z",
+      "checkedAt": "2026-12-25T07:15:46.565Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "opp-099": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.492Z",
+      "checkedAt": "2026-12-25T07:15:46.567Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-100": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.520Z",
+      "checkedAt": "2026-12-25T07:15:46.687Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-101": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.608Z",
+      "checkedAt": "2026-12-25T07:15:46.718Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-102": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.693Z",
+      "checkedAt": "2026-12-25T07:15:46.763Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-103": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.695Z",
+      "checkedAt": "2026-12-25T07:15:46.944Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-104": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.879Z",
+      "checkedAt": "2026-12-25T07:15:47.075Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-105": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.939Z",
+      "checkedAt": "2026-12-25T07:15:47.343Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-106": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.951Z",
+      "checkedAt": "2026-12-25T07:15:47.621Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-107": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:27.966Z",
+      "checkedAt": "2026-12-25T07:15:48.038Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-108": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.047Z",
+      "checkedAt": "2026-12-25T07:15:48.103Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-109": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.096Z",
+      "checkedAt": "2026-12-25T07:15:48.147Z",
       "note": "官方投递入口可正常访问"
     },
     "opp-110": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.203Z",
+      "checkedAt": "2026-12-25T07:15:48.669Z",
       "note": "官方投递入口可正常访问"
     },
     "pdd-data": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.205Z",
+      "checkedAt": "2026-12-25T07:15:48.670Z",
       "note": "官方投递入口可正常访问"
     },
     "dewu-data-risk": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.221Z",
+      "checkedAt": "2026-12-25T07:15:48.893Z",
       "note": "官方投递入口可正常访问"
     },
     "shopee-leadership": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.281Z",
+      "checkedAt": "2026-12-25T07:15:49.018Z",
       "note": "官方投递入口可正常访问"
     },
     "ant-risk": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.358Z",
+      "checkedAt": "2026-12-25T07:15:49.049Z",
       "note": "官方投递入口可正常访问"
     },
     "yanfeng-pm": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:28.367Z",
+      "checkedAt": "2026-12-25T07:15:49.198Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "saic-gm": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.382Z",
+      "checkedAt": "2026-12-25T07:15:49.220Z",
       "note": "官方投递入口可正常访问"
     },
     "atlas-data": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:28.387Z",
+      "checkedAt": "2026-12-25T07:15:49.304Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "wind-data": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.435Z",
+      "checkedAt": "2026-12-25T07:15:49.383Z",
       "note": "官方投递入口可正常访问"
     },
     "intsig-data": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.545Z",
+      "checkedAt": "2026-12-25T07:15:49.667Z",
       "note": "官方投递入口可正常访问"
     },
     "nio-pm": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.546Z",
+      "checkedAt": "2026-12-25T07:15:50.499Z",
       "note": "官方投递入口可正常访问"
     },
     "fanruan-productops": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.729Z",
+      "checkedAt": "2026-12-25T07:15:50.734Z",
       "note": "官方投递入口可正常访问"
     },
     "asiainfo-data-pm": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.887Z",
+      "checkedAt": "2026-12-25T07:15:50.869Z",
       "note": "官方投递入口可正常访问"
     },
     "meituan-ba": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.928Z",
+      "checkedAt": "2026-12-25T07:15:50.916Z",
       "note": "官方投递入口可正常访问"
     },
     "alibaba-ops": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:28.990Z",
+      "checkedAt": "2026-12-25T07:15:50.936Z",
       "note": "官方投递入口可正常访问"
     },
     "bytedance-risk": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.173Z",
+      "checkedAt": "2026-12-25T07:15:50.949Z",
       "note": "官方投递入口可正常访问"
     },
     "didi-data": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:29.206Z",
+      "checkedAt": "2026-12-25T07:15:50.961Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "bilibili-pm": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.264Z",
+      "checkedAt": "2026-12-25T07:15:51.137Z",
       "note": "官方投递入口可正常访问"
     },
     "ctrip-productops": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.306Z",
+      "checkedAt": "2026-12-25T07:15:51.694Z",
       "note": "官方投递入口可正常访问"
     },
     "tongcheng-ops": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.316Z",
+      "checkedAt": "2026-12-25T07:15:51.858Z",
       "note": "官方投递入口可正常访问"
     },
     "vivo-ops": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.406Z",
+      "checkedAt": "2026-12-25T07:15:52.165Z",
       "note": "官方投递入口可正常访问"
     },
     "oppo-ops": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.507Z",
+      "checkedAt": "2026-12-25T07:15:52.247Z",
       "note": "官方投递入口可正常访问"
     },
     "lixiang-pm": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.567Z",
+      "checkedAt": "2026-12-25T07:15:52.335Z",
       "note": "官方投递入口可正常访问"
     },
     "geely-supply": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:29.605Z",
+      "checkedAt": "2026-12-25T07:15:52.375Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "envision-pm": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:29.657Z",
+      "checkedAt": "2026-12-25T07:15:52.699Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "anker-pm": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.790Z",
+      "checkedAt": "2026-12-25T07:15:52.766Z",
       "note": "官方投递入口可正常访问"
     },
     "hikvision-ops": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.800Z",
+      "checkedAt": "2026-12-25T07:15:52.957Z",
       "note": "官方投递入口可正常访问"
     },
     "qnity-data": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.820Z",
+      "checkedAt": "2026-12-25T07:15:53.035Z",
       "note": "官方投递入口可正常访问"
     },
     "inovance-supply": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.842Z",
+      "checkedAt": "2026-12-25T07:15:53.065Z",
       "note": "官方投递入口可正常访问"
     },
     "visionox-pm": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:29.866Z",
+      "checkedAt": "2026-12-25T07:15:53.122Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "paratera-aiops": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:29.928Z",
+      "checkedAt": "2026-12-25T07:15:53.297Z",
       "note": "官方投递入口可正常访问"
     },
     "isoftstone-ops": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.020Z",
+      "checkedAt": "2026-12-25T07:15:53.940Z",
       "note": "官方投递入口可正常访问"
     },
     "lierda-pm": {
       "status": "verify",
       "httpCode": 0,
-      "checkedAt": "2026-12-23T04:41:30.048Z",
+      "checkedAt": "2026-12-25T07:15:54.008Z",
       "note": "跨境或限时响应超时，建议浏览器点击核验"
     },
     "meixiang-assistant": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.058Z",
+      "checkedAt": "2026-12-25T07:15:54.314Z",
       "note": "官方投递入口可正常访问"
     },
     "nanxin-operations": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.159Z",
+      "checkedAt": "2026-12-25T07:15:54.329Z",
       "note": "官方投递入口可正常访问"
     },
     "deke-delivery": {
       "status": "open",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.451Z",
+      "checkedAt": "2026-12-25T07:15:54.427Z",
       "note": "官方投递入口可正常访问"
     },
     "boss-direct-001": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-002": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-003": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-004": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-005": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-006": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-007": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-008": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-009": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-010": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-011": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-012": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-013": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-014": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-015": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-016": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-017": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-018": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-019": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-020": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-021": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-022": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-023": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-024": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-025": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-026": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-027": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-028": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-029": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-030": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-031": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-032": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-033": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-034": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-035": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-036": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-037": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-038": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-039": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-040": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-041": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-042": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-043": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-044": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-045": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-046": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-047": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-048": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-049": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     },
     "boss-direct-050": {
       "status": "verify",
       "httpCode": 200,
-      "checkedAt": "2026-12-23T04:41:30.480Z",
+      "checkedAt": "2026-12-25T07:15:54.555Z",
       "note": "BOSS直聘需登录态打开核验在招状态"
     }
   },
@@ -1190,7 +1190,7 @@
       "track": "项目管理/PMO",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
+      "publishedAt": "2026-12-25",
       "fitScore": 97,
       "reason": "面向 AI Agent 实习与校招的开源工程实战项目｜18+58 节教程 · RAG · LangGraph · MCP · Agent Harness · 源码精读 · 独立改造 · 面试准备",
       "evidence": [
@@ -1207,7 +1207,7 @@
       "track": "采购/供应链",
       "category": "汽车Tier1官方公告",
       "location": "上海 / 苏州 / 无锡 / 杭州",
-      "publishedAt": "2026-12-23",
+      "publishedAt": "2026-12-25",
       "fitScore": 97,
       "reason": "Tier 1 龙头官方实时在招库，重点锁定项目管理、物流供应链计划及智能制造数据分析方向。（本周巡检：官方投递入口可正常访问）",
       "evidence": [
@@ -1224,7 +1224,7 @@
       "track": "采购/供应链",
       "category": "头部互联网实时库",
       "location": "杭州 / 上海",
-      "publishedAt": "2026-12-23",
+      "publishedAt": "2026-12-25",
       "fitScore": 97,
       "reason": "江浙沪核心靶心，重点追踪淘天商业分析、菜鸟供应链计划与阿里云 ToB 业务运营。（本周巡检：官方投递入口可正常访问）",
       "evidence": [
@@ -1236,20 +1236,37 @@
       "source": "官方招聘门户实时巡检"
     },
     {
-      "id": "gh-repo-1277957002",
-      "organization": "Jasmine-Liu-min",
-      "title": "job-radar（★ 27 · 持续更新校招/实习公告汇总）",
+      "id": "gh-repo-1508263512",
+      "organization": "Wind-ljh",
+      "title": "RoleLens（★ 1 · 持续更新校招/实习公告汇总）",
       "track": "数据/经营分析",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
+      "publishedAt": "2026-12-25",
       "fitScore": 96,
-      "reason": "27届招聘信息台：自动同步官网/国聘/央国企/高校/牛客线索，聚焦产品、AI产品、策略、数据与算法岗位，并通过 GitHub Actions 推送每日新增机会。",
+      "reason": "职镜 RoleLens｜全栈 AI 校招求职工作台：支持多版本简历脱敏解析、多源岗位聚合与智能推荐、真实面试题库及审核看板。Full-stack AI career workspace built with React, TypeScript, FastAPI & PostgreSQL.",
       "evidence": [
         "统计学硕士 + SQL/Python链路",
         "Appen 数据产品原型 + 一知AI运营"
       ],
-      "url": "https://github.com/Jasmine-Liu-min/job-radar",
+      "url": "https://github.com/Wind-ljh/RoleLens",
+      "source": "GitHub 实时检索 API"
+    },
+    {
+      "id": "gh-repo-1243141639",
+      "organization": "wanshuiyin",
+      "title": "ARIS-in-AI-Offer（★ 695 · 持续更新校招/实习公告汇总）",
+      "track": "数据/经营分析",
+      "category": "开源校招公告看板",
+      "location": "全国 / 江浙沪 / 线上汇总",
+      "publishedAt": "2026-12-25",
+      "fitScore": 96,
+      "reason": "Bilingual (中文+EN) ML / LLM / diffusion / agent interview cheat sheets for AI 秋招 — generated by ARIS /interview-cheatsheet, rendered by /render-html into single-file HTML, reads anywhere — plus a CV→DBLP-fact-checked academic homepage generator and hand-authored long-form blogs 🌱",
+      "evidence": [
+        "统计学硕士 + SQL/Python链路",
+        "Appen 数据产品原型 + 一知AI运营"
+      ],
+      "url": "https://github.com/wanshuiyin/ARIS-in-AI-Offer",
       "source": "GitHub 实时检索 API"
     },
     {
@@ -1259,7 +1276,7 @@
       "track": "数据/经营分析",
       "category": "头部互联网实时库",
       "location": "上海 / 杭州 / 深圳 / 北京",
-      "publishedAt": "2026-12-23",
+      "publishedAt": "2026-12-25",
       "fitScore": 96,
       "reason": "常年滚动更新日常与暑期转正实习，适合用适趣 A/B 实验 + Appen 数据产品 + 一知 SQL 投递。（本周巡检：官方投递入口可正常访问）",
       "evidence": [
@@ -1270,13 +1287,30 @@
       "source": "官方招聘门户实时巡检"
     },
     {
+      "id": "gh-repo-1511034499",
+      "organization": "WangY1120",
+      "title": "-（★ 0 · 持续更新校招/实习公告汇总）",
+      "track": "项目管理/PMO",
+      "category": "开源校招公告看板",
+      "location": "全国 / 江浙沪 / 线上汇总",
+      "publishedAt": "2026-12-25",
+      "fitScore": 94,
+      "reason": "本项目选取软科中国大学排名前 100 名、未进前 100 的 211 高校及其余分榜前 10% 共 128所高校，逐校核验并采集其校级主站与各学院网站中的校企合作类新闻，在AI的辅助下以 requests 加无头浏览器处理静态与JavaScript渲染页面、编写十余套解析器适配博达 VSB、WCM、webplus等多种内容管理系统，并采用规则化的关键词判定——以“联合实验室、技术转让、签约、共建”等实质合作词作正向识别、以招聘宣讲、党建培训、纯学术讲座等反向规则剔除噪声，保证口径透明可复现；在此基础上完成企业名称清洗、简称至全称映射及与 2012—2024年专利库的标准化匹配，形成可追溯到具体高校与企业的产学研合作新闻样本，其中爬虫代码 、各校站点字典与判定规则的设计均借助大语言模型辅助完成",
+      "evidence": [
+        "AUMOVIO 量产PM与物料治理",
+        "Appen 数据产品原型 + 一知AI运营"
+      ],
+      "url": "https://github.com/WangY1120/-",
+      "source": "GitHub 实时检索 API"
+    },
+    {
       "id": "gh-repo-1374334082",
       "organization": "h4565170",
       "title": "campus-27-navigation（★ 1 · 持续更新校招/实习公告汇总）",
       "track": "采购/供应链",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-22",
+      "publishedAt": "2026-12-25",
       "fitScore": 93,
       "reason": "2027届校招企业与岗位导航，聚焦销售、采购、供应链、外贸与管培生方向",
       "evidence": [
@@ -1292,7 +1326,7 @@
       "track": "项目管理/PMO",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-22",
+      "publishedAt": "2026-12-25",
       "fitScore": 93,
       "reason": "每日校招岗位推送：面向广西科技大学 2027 届仪器与自动化，三层去重 + 公司质量评分 + 20 条邮件 + GitHub Pages 工作台",
       "evidence": [
@@ -1308,7 +1342,7 @@
       "track": "采购/供应链",
       "category": "核心目标官网直达",
       "location": "上海 / 芜湖 / 重庆 / 长春",
-      "publishedAt": "2026-12-23",
+      "publishedAt": "2026-12-25",
       "fitScore": 93,
       "reason": "前实习东家体系校招与项目/供应链岗位官方实时列表，老实习生背调与业务契合度最高。（本周巡检：官方投递入口可正常访问）",
       "evidence": [
@@ -1318,153 +1352,102 @@
       "source": "官方招聘门户实时巡检"
     },
     {
-      "id": "gh-repo-1507952954",
-      "organization": "wdslzdgz",
-      "title": "CareerOS（★ 0 · 持续更新校招/实习公告汇总）",
-      "track": "AI应用/数据产品",
-      "category": "开源校招公告看板",
-      "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
-      "fitScore": 89,
-      "reason": "CareerOS · 本地优先的 AI 求职助手，支持校招简历解析、岗位匹配、RAG 证据检索、投递跟踪与模型评测。Local-first job search agent with resume matching, BM25 retrieval and LLM evaluation.",
-      "evidence": [
-        "Appen 数据产品原型 + 一知AI运营"
-      ],
-      "url": "https://github.com/wdslzdgz/CareerOS",
-      "source": "GitHub 实时检索 API"
-    },
-    {
-      "id": "gh-repo-1505236242",
-      "organization": "jinliqiuzhi",
-      "title": "2027-AI-LLM-Jobs（★ 0 · 持续更新校招/实习公告汇总）",
-      "track": "AI应用/数据产品",
-      "category": "开源校招公告看板",
-      "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-22",
-      "fitScore": 89,
-      "reason": "2026/2027 AI大模型校招与实习岗位清单，每日自动更新 | 锦鲤求职",
-      "evidence": [
-        "Appen 数据产品原型 + 一知AI运营"
-      ],
-      "url": "https://github.com/jinliqiuzhi/2027-AI-LLM-Jobs",
-      "source": "GitHub 实时检索 API"
-    },
-    {
-      "id": "gh-repo-1508098745",
-      "organization": "lh2443013443",
-      "title": "campus-lost-found-platform（★ 0 · 持续更新校招/实习公告汇总）",
+      "id": "gh-repo-1498949615",
+      "organization": "Mental-6184",
+      "title": "JobInsight（★ 1 · 持续更新校招/实习公告汇总）",
       "track": "数据/经营分析",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
-      "fitScore": 87,
-      "reason": "「校园拾遗」是面向在校师生的公益失物招领网站，纯前端静态实现，无需数据库即可部署。预置 21 条真实校园场景的寻物与招领记录，涵盖校园卡、钥匙、耳机、教材、水杯等，联系方式脱敏展示，并附核验提示、服务点与防骗须知。网站含首页、信息广场、发布、详情、我的记录、帮助中心六页，支持关键词搜索、分类与地点筛选、排序分页、图片上传预览、在线认领申请、收藏与状态管理，新数据存于浏览器本地。配套 15 张本地矢量插画，适配桌面与移动端。",
+      "publishedAt": "2026-12-25",
+      "fitScore": 91,
+      "reason": "基于多源数据融合与人工智能的校招岗位信息聚合与就业分析系统",
       "evidence": [
         "统计学硕士 + SQL/Python链路"
       ],
-      "url": "https://github.com/lh2443013443/campus-lost-found-platform",
+      "url": "https://github.com/Mental-6184/JobInsight",
       "source": "GitHub 实时检索 API"
     },
     {
-      "id": "gh-repo-1471847656",
-      "organization": "lixuan24023551",
-      "title": "guizhou-insar-surveying-2027-campus-jobs（★ 0 · 持续更新校招/实习公告汇总）",
+      "id": "gh-repo-1506769715",
+      "organization": "Lucluss",
+      "title": "2027-2028-China-Campus-Jobs（★ 0 · 持续更新校招/实习公告汇总）",
+      "track": "AI应用/数据产品",
+      "category": "开源校招公告看板",
+      "location": "全国 / 江浙沪 / 线上汇总",
+      "publishedAt": "2026-12-25",
+      "fitScore": 89,
+      "reason": "2027届/2028届校招信息汇总、央国企网申与大厂实习岗位每日自动更新 | 2027/2028 China Campus Recruitment & Internships Daily Feed",
+      "evidence": [
+        "Appen 数据产品原型 + 一知AI运营"
+      ],
+      "url": "https://github.com/Lucluss/2027-2028-China-Campus-Jobs",
+      "source": "GitHub 实时检索 API"
+    },
+    {
+      "id": "gh-repo-1481901694",
+      "organization": "sherlockfrog",
+      "title": "2027-campus-jobs-daily（★ 0 · 持续更新校招/实习公告汇总）",
+      "track": "AI应用/数据产品",
+      "category": "开源校招公告看板",
+      "location": "全国 / 江浙沪 / 线上汇总",
+      "publishedAt": "2026-12-24",
+      "fitScore": 89,
+      "reason": "2027届秋招/春招/央国企/银行/大厂实习每日自动更新校招汇总表",
+      "evidence": [
+        "Appen 数据产品原型 + 一知AI运营"
+      ],
+      "url": "https://github.com/sherlockfrog/2027-campus-jobs-daily",
+      "source": "GitHub 实时检索 API"
+    },
+    {
+      "id": "gh-repo-1499254571",
+      "organization": "jinliqiuzhi",
+      "title": "2027-Jobs（★ 0 · 持续更新校招/实习公告汇总）",
       "track": "数据/经营分析",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
+      "publishedAt": "2026-12-25",
       "fitScore": 84,
-      "reason": "2027届贵州省内InSAR、测绘工程085704及资源与环境0857相关秋招岗位，含截止时间、投递入口与每日12点更新",
+      "reason": "2026春招补录 & 2027校招、社招、实习岗位总表，每日自动更新 | 锦鲤求职",
       "evidence": [
         "统计学硕士",
         "跨职能数据化协同"
       ],
-      "url": "https://github.com/lixuan24023551/guizhou-insar-surveying-2027-campus-jobs",
+      "url": "https://github.com/jinliqiuzhi/2027-Jobs",
       "source": "GitHub 实时检索 API"
     },
     {
-      "id": "gh-repo-1471776161",
-      "organization": "lixuan24023551",
-      "title": "insar-surveying-2027-campus-jobs（★ 0 · 持续更新校招/实习公告汇总）",
+      "id": "gh-repo-1508996136",
+      "organization": "xiangzg2",
+      "title": "resume-evidence-kit（★ 0 · 持续更新校招/实习公告汇总）",
       "track": "数据/经营分析",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
+      "publishedAt": "2026-12-25",
       "fitScore": 84,
-      "reason": "2027届全国InSAR、测绘工程（085704）与资源与环境（0857）相关秋招岗位公开核验表，每日12点更新。",
+      "reason": "秋招简历证据链自查：数字三问、诚实改写示例、免费 WorkBuddy 自检入口。不编经历，不猜数字。",
       "evidence": [
         "统计学硕士",
         "跨职能数据化协同"
       ],
-      "url": "https://github.com/lixuan24023551/insar-surveying-2027-campus-jobs",
+      "url": "https://github.com/xiangzg2/resume-evidence-kit",
       "source": "GitHub 实时检索 API"
     },
     {
-      "id": "gh-repo-1329552392",
-      "organization": "w3160767279-rgb",
-      "title": "career-desk-2027（★ 0 · 持续更新校招/实习公告汇总）",
+      "id": "gh-repo-1408788663",
+      "organization": "PerryLink",
+      "title": "dsh-essay-rubric-check（★ 5 · 持续更新校招/实习公告汇总）",
       "track": "数据/经营分析",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
+      "publishedAt": "2026-12-25",
       "fitScore": 84,
-      "reason": "秋招助手",
+      "reason": "DeepSeek Harness 插件 — 作文评分表核对：依据《普通高中语文课程标准》《普通高等学校招生全国统一考试评卷工作规定》。仅提示差异，不作出定性结论。",
       "evidence": [
         "统计学硕士",
         "跨职能数据化协同"
       ],
-      "url": "https://github.com/w3160767279-rgb/career-desk-2027",
-      "source": "GitHub 实时检索 API"
-    },
-    {
-      "id": "gh-repo-1486781608",
-      "organization": "476708310zhao-svg",
-      "title": "2027-NewGrad-Jobs-China-Global（★ 0 · 持续更新校招/实习公告汇总）",
-      "track": "数据/经营分析",
-      "category": "开源校招公告看板",
-      "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
-      "fitScore": 84,
-      "reason": "2027届国内外校招官网直投汇总（每日自动更新）｜国内大厂+英美港澳新双申+笔试测评+求职机构防坑｜职引 Zhiyin",
-      "evidence": [
-        "统计学硕士",
-        "跨职能数据化协同"
-      ],
-      "url": "https://github.com/476708310zhao-svg/2027-NewGrad-Jobs-China-Global",
-      "source": "GitHub 实时检索 API"
-    },
-    {
-      "id": "gh-repo-1456437354",
-      "organization": "xiewoc",
-      "title": "tech-campus-radar（★ 1 · 持续更新校招/实习公告汇总）",
-      "track": "数据/经营分析",
-      "category": "开源校招公告看板",
-      "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
-      "fitScore": 84,
-      "reason": "科技新闻 + 校招岗位 + 前沿简报流水线",
-      "evidence": [
-        "统计学硕士",
-        "跨职能数据化协同"
-      ],
-      "url": "https://github.com/xiewoc/tech-campus-radar",
-      "source": "GitHub 实时检索 API"
-    },
-    {
-      "id": "gh-repo-1456146943",
-      "organization": "erongcao",
-      "title": "job-board（★ 0 · 持续更新校招/实习公告汇总）",
-      "track": "数据/经营分析",
-      "category": "开源校招公告看板",
-      "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-22",
-      "fitScore": 84,
-      "reason": "2027 校招岗位看板：实习 / 正式工作双 Tab，含创业公司渠道与 H-1B 签证标记",
-      "evidence": [
-        "统计学硕士",
-        "跨职能数据化协同"
-      ],
-      "url": "https://github.com/erongcao/job-board",
+      "url": "https://github.com/PerryLink/dsh-essay-rubric-check",
       "source": "GitHub 实时检索 API"
     },
     {
@@ -1474,7 +1457,7 @@
       "track": "数据/经营分析",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-22",
+      "publishedAt": "2026-12-25",
       "fitScore": 84,
       "reason": "2027届校招全云端每日监控与网页看板",
       "evidence": [
@@ -1485,13 +1468,47 @@
       "source": "GitHub 实时检索 API"
     },
     {
+      "id": "gh-repo-1486781608",
+      "organization": "476708310zhao-svg",
+      "title": "2027-NewGrad-Jobs-China-Global（★ 0 · 持续更新校招/实习公告汇总）",
+      "track": "数据/经营分析",
+      "category": "开源校招公告看板",
+      "location": "全国 / 江浙沪 / 线上汇总",
+      "publishedAt": "2026-12-25",
+      "fitScore": 84,
+      "reason": "2027届国内外校招官网直投汇总（每日自动更新）｜国内大厂+英美港澳新双申+笔试测评+求职机构防坑｜职引 Zhiyin",
+      "evidence": [
+        "统计学硕士",
+        "跨职能数据化协同"
+      ],
+      "url": "https://github.com/476708310zhao-svg/2027-NewGrad-Jobs-China-Global",
+      "source": "GitHub 实时检索 API"
+    },
+    {
+      "id": "gh-repo-1456146943",
+      "organization": "erongcao",
+      "title": "job-board（★ 0 · 持续更新校招/实习公告汇总）",
+      "track": "数据/经营分析",
+      "category": "开源校招公告看板",
+      "location": "全国 / 江浙沪 / 线上汇总",
+      "publishedAt": "2026-12-25",
+      "fitScore": 84,
+      "reason": "2027 校招岗位看板：实习 / 正式工作双 Tab，含创业公司渠道与 H-1B 签证标记",
+      "evidence": [
+        "统计学硕士",
+        "跨职能数据化协同"
+      ],
+      "url": "https://github.com/erongcao/job-board",
+      "source": "GitHub 实时检索 API"
+    },
+    {
       "id": "gh-repo-1319784648",
       "organization": "5cfjcztgkf-ctrl",
       "title": "company-monitor（★ 0 · 持续更新校招/实习公告汇总）",
       "track": "数据/经营分析",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-22",
+      "publishedAt": "2026-12-24",
       "fitScore": 84,
       "reason": "华为 & 长鑫存储 2027届校招宣讲会监控看板 | 27所目标高校",
       "evidence": [
@@ -1502,71 +1519,20 @@
       "source": "GitHub 实时检索 API"
     },
     {
-      "id": "gh-repo-1505236434",
-      "organization": "jinliqiuzhi",
-      "title": "2027-Overseas-Students-Campus（★ 0 · 持续更新校招/实习公告汇总）",
+      "id": "gh-repo-1509928734",
+      "organization": "liushuaijun0824-wq",
+      "title": "brtv-2027-study（★ 0 · 持续更新校招/实习公告汇总）",
       "track": "数据/经营分析",
       "category": "开源校招公告看板",
       "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-22",
+      "publishedAt": "2026-12-24",
       "fitScore": 84,
-      "reason": "2026春招 & 2027海归留学生校招与实习岗位清单，每日自动更新 | 锦鲤求职",
+      "reason": "北京广播电视台 2027 校园招聘笔试 · 互动备考站（55 题题库与解析、速记卡、冲刺计划、写作模板）",
       "evidence": [
         "统计学硕士",
         "跨职能数据化协同"
       ],
-      "url": "https://github.com/jinliqiuzhi/2027-Overseas-Students-Campus",
-      "source": "GitHub 实时检索 API"
-    },
-    {
-      "id": "gh-repo-1505236015",
-      "organization": "jinliqiuzhi",
-      "title": "2027-SOE-Campus（★ 0 · 持续更新校招/实习公告汇总）",
-      "track": "数据/经营分析",
-      "category": "开源校招公告看板",
-      "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-22",
-      "fitScore": 84,
-      "reason": "2026春招 & 2027国企央企校招岗位清单，每日自动更新 | 锦鲤求职",
-      "evidence": [
-        "统计学硕士",
-        "跨职能数据化协同"
-      ],
-      "url": "https://github.com/jinliqiuzhi/2027-SOE-Campus",
-      "source": "GitHub 实时检索 API"
-    },
-    {
-      "id": "gh-repo-1501968018",
-      "organization": "jinliqiuzhi",
-      "title": "2027-Service-Campus（★ 0 · 持续更新校招/实习公告汇总）",
-      "track": "数据/经营分析",
-      "category": "开源校招公告看板",
-      "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-22",
-      "fitScore": 84,
-      "reason": "2026春招 & 2027零售餐饮服务校招岗位清单，每日自动更新 | 锦鲤求职",
-      "evidence": [
-        "统计学硕士",
-        "跨职能数据化协同"
-      ],
-      "url": "https://github.com/jinliqiuzhi/2027-Service-Campus",
-      "source": "GitHub 实时检索 API"
-    },
-    {
-      "id": "gh-repo-1468547845",
-      "organization": "nyanpasu-louis",
-      "title": "Campus-LostNFound（★ 1 · 持续更新校招/实习公告汇总）",
-      "track": "数据/经营分析",
-      "category": "开源校招公告看板",
-      "location": "全国 / 江浙沪 / 线上汇总",
-      "publishedAt": "2026-12-23",
-      "fitScore": 80,
-      "reason": "基于本地图文匹配的校园失物招领系统",
-      "evidence": [
-        "统计学硕士",
-        "跨职能数据化协同"
-      ],
-      "url": "https://github.com/nyanpasu-louis/Campus-LostNFound",
+      "url": "https://github.com/liushuaijun0824-wq/brtv-2027-study",
       "source": "GitHub 实时检索 API"
     }
   ]
